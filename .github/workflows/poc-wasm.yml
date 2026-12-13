@@ -1,0 +1,20 @@
+name: PoC wasm
+
+on:
+  push:
+    branches: [ "poc/**" ]
+
+jobs:
+  hello-triangle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet workload install wasm-tools
+      - run: dotnet publish WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj -c Release -o out -v n
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-triangle
+          path: out/wwwroot

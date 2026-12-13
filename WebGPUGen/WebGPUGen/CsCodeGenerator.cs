@@ -61,8 +61,8 @@ namespace WebGPUGen
                     if(Helpers.SkipConstant(constant)) 
                         continue;
 
-                    if(constant.Name == "WGPU_WHOLE_MAP_SIZE")
-                        file.WriteLine($"\t\tpublic static readonly nuint WGPU_WHOLE_MAP_SIZE = nuint.MaxValue;");
+                    if(constant.Value == "(SIZE_MAX)")
+                        file.WriteLine($"\t\tpublic static readonly nuint {constant.Name} = nuint.MaxValue;");
                     else
                         file.WriteLine($"\t\tpublic const {Helpers.GetConstantType(constantValue)} {constant.Name} = {constantValue};");
                 }
@@ -241,13 +241,24 @@ namespace WebGPUGen
                 file.WriteLine("namespace Evergine.Bindings.WebGPU");
                 file.WriteLine("{");
 
-                foreach (var cppEnum in compilation.Enums)
+                // Bitmasks are no longer C enums: `typedef WGPUFlags WGPUBufferUsage` plus
+                // one `static const WGPUBufferUsage WGPUBufferUsage_X` per value, 64 bits wide.
+                foreach (var flags in compilation.Fields.GroupBy(f => f.Type.GetDisplayName().Replace(" const", string.Empty)))
                 {
-                    if (compilation.Typedefs.Any(t => t.Name == cppEnum.Name + "Flags"))
+                    file.WriteLine("\t[Flags]");
+                    file.WriteLine($"\tpublic enum {flags.Key} : ulong");
+                    file.WriteLine("\t{");
+
+                    foreach (var member in flags)
                     {
-                        file.WriteLine("\t[Flags]");
+                        file.WriteLine($"\t\t{member.Name.Split('_')[1]} = {member.InitExpression},");
                     }
 
+                    file.WriteLine("\t}\n");
+                }
+
+                foreach (var cppEnum in compilation.Enums)
+                {
                     file.WriteLine($"\tpublic enum {cppEnum.Name}");
                     file.WriteLine("\t{");
 
