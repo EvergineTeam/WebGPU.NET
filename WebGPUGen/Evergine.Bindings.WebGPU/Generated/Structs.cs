@@ -11,22 +11,6 @@ namespace Evergine.Bindings.WebGPU
 	}
 
 	[StructLayout(LayoutKind.Sequential)]
-	public unsafe struct WGPUAdapterInfo
-	{
-		public WGPUChainedStruct* nextInChain;
-		public WGPUStringView vendor;
-		public WGPUStringView architecture;
-		public WGPUStringView device;
-		public WGPUStringView description;
-		public WGPUBackendType backendType;
-		public WGPUAdapterType adapterType;
-		public uint vendorID;
-		public uint deviceID;
-		public uint subgroupMinSize;
-		public uint subgroupMaxSize;
-	}
-
-	[StructLayout(LayoutKind.Sequential)]
 	public unsafe struct WGPUBlendComponent
 	{
 		public WGPUBlendOperation operation;
@@ -320,6 +304,18 @@ namespace Evergine.Bindings.WebGPU
 	}
 
 	[StructLayout(LayoutKind.Sequential)]
+	public unsafe struct WGPUSubgroupMatrixConfig
+	{
+		public WGPUSubgroupMatrixComponentType componentType;
+		public WGPUSubgroupMatrixComponentType resultComponentType;
+		public uint M;
+		public uint N;
+		public uint K;
+		public uint minSubgroupSize;
+		public uint maxSubgroupSize;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
 	public unsafe struct WGPUSupportedFeatures
 	{
 		public uint featureCount;
@@ -424,6 +420,14 @@ namespace Evergine.Bindings.WebGPU
 		public WGPUVertexFormat format;
 		public ulong offset;
 		public uint shaderLocation;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	public unsafe struct WGPUAdapterPropertiesSubgroupMatrixConfigs
+	{
+		public WGPUChainedStruct chain;
+		public uint configCount;
+		public WGPUSubgroupMatrixConfig* configs;
 	}
 
 	[StructLayout(LayoutKind.Sequential)]
@@ -641,6 +645,22 @@ namespace Evergine.Bindings.WebGPU
 		public ulong arrayStride;
 		public uint attributeCount;
 		public WGPUVertexAttribute* attributes;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	public unsafe struct WGPUAdapterInfo
+	{
+		public WGPUChainedStruct* nextInChain;
+		public WGPUStringView vendor;
+		public WGPUStringView architecture;
+		public WGPUStringView device;
+		public WGPUStringView description;
+		public WGPUBackendType backendType;
+		public WGPUAdapterType adapterType;
+		public uint vendorID;
+		public uint deviceID;
+		public uint subgroupMinSize;
+		public uint subgroupMaxSize;
 	}
 
 	[StructLayout(LayoutKind.Sequential)]

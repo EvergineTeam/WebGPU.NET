@@ -18,6 +18,12 @@ const structInfo32 = (
             "vendor": 4,
             "vendorID": 44
         },
+        "WGPUAdapterPropertiesSubgroupMatrixConfigs": {
+            "__size__": 16,
+            "chain": 0,
+            "configCount": 8,
+            "configs": 12
+        },
         "WGPUBindGroupDescriptor": {
             "__size__": 24,
             "entries": 20,
@@ -466,6 +472,16 @@ const structInfo32 = (
             "data": 0,
             "length": 4
         },
+        "WGPUSubgroupMatrixConfig": {
+            "K": 16,
+            "M": 8,
+            "N": 12,
+            "__size__": 28,
+            "componentType": 0,
+            "maxSubgroupSize": 24,
+            "minSubgroupSize": 20,
+            "resultComponentType": 4
+        },
         "WGPUSupportedFeatures": {
             "__size__": 8,
             "featureCount": 0,
@@ -636,6 +652,12 @@ const structInfo64 = (
             "subgroupMinSize": 88,
             "vendor": 8,
             "vendorID": 80
+        },
+        "WGPUAdapterPropertiesSubgroupMatrixConfigs": {
+            "__size__": 32,
+            "chain": 0,
+            "configCount": 16,
+            "configs": 24
         },
         "WGPUBindGroupDescriptor": {
             "__size__": 48,
@@ -1084,6 +1106,16 @@ const structInfo64 = (
             "__size__": 16,
             "data": 0,
             "length": 8
+        },
+        "WGPUSubgroupMatrixConfig": {
+            "K": 16,
+            "M": 8,
+            "N": 12,
+            "__size__": 28,
+            "componentType": 0,
+            "maxSubgroupSize": 24,
+            "minSubgroupSize": 20,
+            "resultComponentType": 4
         },
         "WGPUSupportedFeatures": {
             "__size__": 16,

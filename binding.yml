@@ -25,7 +25,7 @@ upstream:
     # links the sample against the new package before it commits anything, so a release
     # that does not leaves `current` where it is.
     track: stable
-    current: v20260423.175430
+    current: v20261211.183201
 
   sources:
     # webgpu.h is generated at Dawn's build time and exists only in the asset below.

@@ -37,6 +37,7 @@
 #include <memory>
 #include <optional>
 #include <functional>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -47,17 +48,17 @@
 
 namespace wgpu {
 
-static constexpr uint32_t kArrayLayerCountUndefined = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
-static constexpr uint32_t kCopyStrideUndefined = WGPU_COPY_STRIDE_UNDEFINED;
-static constexpr float kDepthClearValueUndefined = std::numeric_limits<float>::quiet_NaN();
-static constexpr uint32_t kDepthSliceUndefined = WGPU_DEPTH_SLICE_UNDEFINED;
-static constexpr uint32_t kLimitU32Undefined = WGPU_LIMIT_U32_UNDEFINED;
-static constexpr uint64_t kLimitU64Undefined = WGPU_LIMIT_U64_UNDEFINED;
-static constexpr uint32_t kMipLevelCountUndefined = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
-static constexpr uint32_t kQuerySetIndexUndefined = WGPU_QUERY_SET_INDEX_UNDEFINED;
-static constexpr size_t kStrlen = WGPU_STRLEN;
-static constexpr size_t kWholeMapSize = WGPU_WHOLE_MAP_SIZE;
-static constexpr uint64_t kWholeSize = WGPU_WHOLE_SIZE;
+inline constexpr uint32_t kArrayLayerCountUndefined = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
+inline constexpr uint32_t kCopyStrideUndefined = WGPU_COPY_STRIDE_UNDEFINED;
+inline constexpr float kDepthClearValueUndefined = std::numeric_limits<float>::quiet_NaN();
+inline constexpr uint32_t kDepthSliceUndefined = WGPU_DEPTH_SLICE_UNDEFINED;
+inline constexpr uint32_t kLimitU32Undefined = WGPU_LIMIT_U32_UNDEFINED;
+inline constexpr uint64_t kLimitU64Undefined = WGPU_LIMIT_U64_UNDEFINED;
+inline constexpr uint32_t kMipLevelCountUndefined = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
+inline constexpr uint32_t kQuerySetIndexUndefined = WGPU_QUERY_SET_INDEX_UNDEFINED;
+inline constexpr size_t kStrlen = WGPU_STRLEN;
+inline constexpr size_t kWholeMapSize = WGPU_WHOLE_MAP_SIZE;
+inline constexpr uint64_t kWholeSize = WGPU_WHOLE_SIZE;
 
 enum class AdapterType : uint32_t {
     DiscreteGPU = WGPUAdapterType_DiscreteGPU,
@@ -278,8 +279,12 @@ enum class FeatureName : uint32_t {
     TextureFormatsTier2 = WGPUFeatureName_TextureFormatsTier2,
     PrimitiveIndex = WGPUFeatureName_PrimitiveIndex,
     TextureComponentSwizzle = WGPUFeatureName_TextureComponentSwizzle,
+    SubgroupSizeControl = WGPUFeatureName_SubgroupSizeControl,
+    TextureCompressionUnaligned = WGPUFeatureName_TextureCompressionUnaligned,
+    AtomicVec2uMinMax = WGPUFeatureName_AtomicVec2uMinMax,
     Unorm16TextureFormats = WGPUFeatureName_Unorm16TextureFormats,
     MultiDrawIndirect = WGPUFeatureName_MultiDrawIndirect,
+    ChromiumExperimentalSubgroupMatrix = WGPUFeatureName_ChromiumExperimentalSubgroupMatrix,
 };
 static_assert(sizeof(FeatureName) == sizeof(WGPUFeatureName), "sizeof mismatch for FeatureName");
 static_assert(alignof(FeatureName) == alignof(WGPUFeatureName), "alignof mismatch for FeatureName");
@@ -484,10 +489,25 @@ enum class SType : uint32_t {
     CompatibilityModeLimits = WGPUSType_CompatibilityModeLimits,
     TextureBindingViewDimension = WGPUSType_TextureBindingViewDimension,
     EmscriptenSurfaceSourceCanvasHTMLSelector = WGPUSType_EmscriptenSurfaceSourceCanvasHTMLSelector,
+    AdapterPropertiesSubgroupMatrixConfigs = WGPUSType_AdapterPropertiesSubgroupMatrixConfigs,
     DawnCompilationMessageUtf16 = WGPUSType_DawnCompilationMessageUtf16,
 };
 static_assert(sizeof(SType) == sizeof(WGPUSType), "sizeof mismatch for SType");
 static_assert(alignof(SType) == alignof(WGPUSType), "alignof mismatch for SType");
+
+enum class SubgroupMatrixComponentType : uint32_t {
+    F32 = WGPUSubgroupMatrixComponentType_F32,
+    F16 = WGPUSubgroupMatrixComponentType_F16,
+    U32 = WGPUSubgroupMatrixComponentType_U32,
+    I32 = WGPUSubgroupMatrixComponentType_I32,
+    U8 = WGPUSubgroupMatrixComponentType_U8,
+    I8 = WGPUSubgroupMatrixComponentType_I8,
+    Bf16 = WGPUSubgroupMatrixComponentType_Bf16,
+    F8_e4m3 = WGPUSubgroupMatrixComponentType_F8_e4m3,
+    F8_e5m2 = WGPUSubgroupMatrixComponentType_F8_e5m2,
+};
+static_assert(sizeof(SubgroupMatrixComponentType) == sizeof(WGPUSubgroupMatrixComponentType), "sizeof mismatch for SubgroupMatrixComponentType");
+static_assert(alignof(SubgroupMatrixComponentType) == alignof(WGPUSubgroupMatrixComponentType), "alignof mismatch for SubgroupMatrixComponentType");
 
 enum class SurfaceGetCurrentTextureStatus : uint32_t {
     SuccessOptimal = WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal,
@@ -698,6 +718,7 @@ enum class VertexFormat : uint32_t {
     Sint32x4 = WGPUVertexFormat_Sint32x4,
     Unorm10_10_10_2 = WGPUVertexFormat_Unorm10_10_10_2,
     Unorm8x4BGRA = WGPUVertexFormat_Unorm8x4BGRA,
+    Snorm10_10_10_2 = WGPUVertexFormat_Snorm10_10_10_2,
 };
 static_assert(sizeof(VertexFormat) == sizeof(WGPUVertexFormat), "sizeof mismatch for VertexFormat");
 static_assert(alignof(VertexFormat) == alignof(WGPUVertexFormat), "alignof mismatch for VertexFormat");
@@ -729,6 +750,10 @@ enum class WGSLLanguageFeatureName : uint32_t {
     SubgroupUniformity = WGPUWGSLLanguageFeatureName_SubgroupUniformity,
     TextureFormatsTier1 = WGPUWGSLLanguageFeatureName_TextureFormatsTier1,
     LinearIndexing = WGPUWGSLLanguageFeatureName_LinearIndexing,
+    ImmediateAddressSpace = WGPUWGSLLanguageFeatureName_ImmediateAddressSpace,
+    BufferView = WGPUWGSLLanguageFeatureName_BufferView,
+    SwizzleAssignment = WGPUWGSLLanguageFeatureName_SwizzleAssignment,
+    FragmentDepth = WGPUWGSLLanguageFeatureName_FragmentDepth,
 };
 static_assert(sizeof(WGSLLanguageFeatureName) == sizeof(WGPUWGSLLanguageFeatureName), "sizeof mismatch for WGSLLanguageFeatureName");
 static_assert(alignof(WGSLLanguageFeatureName) == alignof(WGPUWGSLLanguageFeatureName), "alignof mismatch for WGSLLanguageFeatureName");
@@ -801,11 +826,10 @@ using Proc = WGPUProc;
 class Bool {
   public:
     constexpr Bool() = default;
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    constexpr Bool(bool value) : mValue(static_cast<WGPUBool>(value)) {}
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    Bool(WGPUBool value): mValue(value) {}
+    explicit(false) constexpr Bool(bool value) : mValue(static_cast<WGPUBool>(value)) {}
+    explicit(false) Bool(WGPUBool value): mValue(value) {}
 
+    // NOLINTNEXTLINE(google-explicit-constructor)
     constexpr operator bool() const { return static_cast<bool>(mValue); }
 
   private:
@@ -818,13 +842,10 @@ class Bool {
 class OptionalBool {
   public:
     constexpr OptionalBool() = default;
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    constexpr OptionalBool(bool value) : mValue(static_cast<WGPUOptionalBool>(value)) {}
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    constexpr OptionalBool(std::optional<bool> value) :
+    explicit(false) constexpr OptionalBool(bool value) : mValue(static_cast<WGPUOptionalBool>(value)) {}
+    explicit(false) constexpr OptionalBool(std::optional<bool> value) :
         mValue(value ? static_cast<WGPUOptionalBool>(*value) : WGPUOptionalBool_Undefined) {}
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    constexpr OptionalBool(WGPUOptionalBool value): mValue(value) {}
+    explicit(false) constexpr OptionalBool(WGPUOptionalBool value): mValue(value) {}
 
     // Define the values that are equivalent to the enums.
     static const OptionalBool False;
@@ -846,7 +867,9 @@ class OptionalBool {
     }
 
     // Conversion functions.
+    // NOLINTNEXTLINE(google-explicit-constructor)
     operator WGPUOptionalBool() const { return mValue; }
+    // NOLINTNEXTLINE(google-explicit-constructor)
     operator std::optional<bool>() const {
         if (mValue == WGPUOptionalBool_Undefined) {
             return std::nullopt;
@@ -871,28 +894,11 @@ inline const OptionalBool OptionalBool::False = OptionalBool(WGPUOptionalBool_Fa
 inline const OptionalBool OptionalBool::True = OptionalBool(WGPUOptionalBool_True);
 inline const OptionalBool OptionalBool::Undefined = OptionalBool(WGPUOptionalBool_Undefined);
 
-// Helper class to wrap Status which allows implicit conversion to bool.
-// Used while callers switch to checking the Status enum instead of booleans.
-// TODO(crbug.com/42241199): Remove when all callers check the enum.
-struct ConvertibleStatus {
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    constexpr ConvertibleStatus(Status status) : status(status) {}
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit conversion
-    constexpr operator bool() const {
-        return status == Status::Success;
-    }
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit conversion
-    constexpr operator Status() const {
-        return status;
-    }
-    Status status;
-};
-
 template<typename Derived, typename CType>
 class ObjectBase {
   public:
     ObjectBase() = default;
-    ObjectBase(CType handle): mHandle(handle) {
+    explicit(false) ObjectBase(CType handle): mHandle(handle) {
         if (mHandle) Derived::WGPUAddRef(mHandle);
     }
     ~ObjectBase() {
@@ -914,19 +920,19 @@ class ObjectBase {
 
     ObjectBase(ObjectBase&& other) {
         mHandle = other.mHandle;
-        other.mHandle = 0;
+        other.mHandle = nullptr;
     }
     Derived& operator=(ObjectBase&& other) {
         if (&other != this) {
             if (mHandle) Derived::WGPURelease(mHandle);
             mHandle = other.mHandle;
-            other.mHandle = 0;
+            other.mHandle = nullptr;
         }
 
         return static_cast<Derived&>(*this);
     }
 
-    ObjectBase(std::nullptr_t) {}
+    explicit(false) ObjectBase(std::nullptr_t) {}
     Derived& operator=(std::nullptr_t) {
         if (mHandle != nullptr) {
             Derived::WGPURelease(mHandle);
@@ -950,7 +956,7 @@ class ObjectBase {
     }
     CType MoveToCHandle() {
         CType result = mHandle;
-        mHandle = 0;
+        mHandle = nullptr;
         return result;
     }
     static Derived Acquire(CType handle) {
@@ -988,7 +994,6 @@ class RenderBundleEncoder;
 class RenderPassEncoder;
 
 struct StringView;
-struct AdapterInfo;
 struct BlendComponent;
 struct BufferBindingLayout;
 struct BufferDescriptor;
@@ -1023,6 +1028,7 @@ struct ShaderSourceSPIRV;
 struct ShaderSourceWGSL;
 struct StencilFaceState;
 struct StorageTextureBindingLayout;
+struct SubgroupMatrixConfig;
 struct SupportedFeatures;
 struct SupportedInstanceFeatures;
 struct SupportedWGSLLanguageFeatures;
@@ -1035,6 +1041,7 @@ struct TextureBindingLayout;
 struct TextureBindingViewDimension;
 struct TextureComponentSwizzle;
 struct VertexAttribute;
+struct AdapterPropertiesSubgroupMatrixConfigs;
 struct BindGroupEntry;
 struct BindGroupLayoutEntry;
 struct BlendState;
@@ -1054,6 +1061,7 @@ struct TexelCopyTextureInfo;
 struct TextureComponentSwizzleDescriptor;
 struct TextureDescriptor;
 struct VertexBufferLayout;
+struct AdapterInfo;
 struct BindGroupDescriptor;
 struct BindGroupLayoutDescriptor;
 struct ColorTargetState;
@@ -1066,50 +1074,32 @@ struct VertexState;
 struct FragmentState;
 struct RenderPipelineDescriptor;
 
-// TODO(42241188): Remove once all clients use StringView versions of the callbacks.
-// To make MSVC happy we need a StringView constructor from the adapter, so we first need to
-// forward declare StringViewAdapter here. Otherwise MSVC complains about an ambiguous conversion.
-namespace detail {
-    struct StringViewAdapter;
-}  // namespace detail
-
 struct StringView {
     char const * data = nullptr;
     size_t length = WGPU_STRLEN;
 
     inline constexpr StringView() noexcept = default;
-
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    inline constexpr StringView(const std::string_view& sv) noexcept {
+    explicit(false) inline constexpr StringView(const std::string_view& sv) noexcept {
         this->data = sv.data();
         this->length = sv.length();
     }
-
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    inline constexpr StringView(const char* s) {
+    explicit(false) inline constexpr StringView(const char* s) {
         this->data = s;
         this->length = WGPU_STRLEN;  // use strlen
     }
-
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    inline constexpr StringView(WGPUStringView s) {
+    explicit(false) inline constexpr StringView(WGPUStringView s) {
         this->data = s.data;
         this->length = s.length;
     }
-
     inline constexpr StringView(const char* data, size_t length) {
         this->data = data;
         this->length = length;
     }
-
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    inline constexpr StringView(std::nullptr_t) {
+    explicit(false) inline constexpr StringView(std::nullptr_t) {
         this->data = nullptr;
         this->length = WGPU_STRLEN;
     }
-
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit construction
-    inline constexpr StringView(std::nullopt_t) {
+    explicit(false) inline constexpr StringView(std::nullopt_t) {
         this->data = nullptr;
         this->length = WGPU_STRLEN;
     }
@@ -1118,7 +1108,7 @@ struct StringView {
         return this->data == nullptr && this->length == wgpu::kStrlen;
     }
 
-    // NOLINTNEXTLINE(runtime/explicit) allow implicit conversion
+    // NOLINTNEXTLINE(google-explicit-constructor)
     operator std::string_view() const {
         if (this->length == wgpu::kStrlen) {
             if (IsUndefined()) {
@@ -1128,7 +1118,6 @@ struct StringView {
         }
         return {this->data, this->length};
     }
-
     template <typename View,
               typename = std::enable_if_t<std::is_constructible_v<View, const char*, size_t>>>
     explicit operator View() const {
@@ -1141,8 +1130,6 @@ struct StringView {
         return {this->data, this->length};
     }
 
-
-    StringView(const detail::StringViewAdapter& s);
 };
 
 namespace detail {
@@ -1151,80 +1138,80 @@ constexpr size_t ConstexprMax(size_t a, size_t b) {
 }
 
 template <typename T>
-static T& AsNonConstReference(const T& value) {
+inline T& AsNonConstReference(const T& value) {
     return const_cast<T&>(value);
 }
-
-// A wrapper around StringView that can be implicitly converted to const char* with temporary
-// storage that adds the \0 for output strings that are all explicitly-sized.
-// TODO(42241188): Remove once all clients use StringView versions of the callbacks.
-struct StringViewAdapter {
-    WGPUStringView sv;
-    char* nullTerminated = nullptr;
-
-    StringViewAdapter(WGPUStringView sv) : sv(sv) {}
-    ~StringViewAdapter() { delete[] nullTerminated; }
-    operator ::WGPUStringView() { return sv; }
-    operator StringView() { return {sv.data, sv.length}; }
-    operator const char*() {
-        assert(sv.length != WGPU_STRLEN);
-        assert(nullTerminated == nullptr);
-        nullTerminated = new char[sv.length + 1];
-        for (size_t i = 0; i < sv.length; i++) {
-            nullTerminated[i] = sv.data[i];
-        }
-        nullTerminated[sv.length] = 0;
-        return nullTerminated;
-    }
-};
 }  // namespace detail
-
-inline StringView::StringView(const detail::StringViewAdapter& s): data(s.sv.data), length(s.sv.length) {}
 
 namespace detail {
 // For callbacks, we support two modes:
 //   1) No userdata where we allow a std::function type that can include argument captures.
 //   2) Explicit typed userdata where we only allow non-capturing lambdas or function pointers.
-template <typename... Args>
+template <typename R, typename... Args>
 struct CallbackTypeBase;
-template <typename... Args>
-struct CallbackTypeBase<std::tuple<Args...>> {
-    using Callback = std::function<void(Args...)>;
+template <typename R, typename... Args>
+struct CallbackTypeBase<R, std::tuple<Args...>> {
+    using Callback = std::function<R(Args...)>;
 };
-template <typename... Args>
-struct CallbackTypeBase<std::tuple<Args...>, void> {
-    using Callback = void (Args...);
+template <typename R, typename... Args>
+struct CallbackTypeBase<R, std::tuple<Args...>, void> {
+    using Callback = R (Args...);
 };
-template <typename... Args, typename T>
-struct CallbackTypeBase<std::tuple<Args...>, T> {
-    using Callback = void (Args..., T);
+template <typename R, typename... Args, typename T>
+struct CallbackTypeBase<R, std::tuple<Args...>, T> {
+    using Callback = R (Args..., T);
+};
+
+// Noexcept specializations of CallbackTypeBase.
+template <typename R, typename... Args>
+struct CallbackTypeBase<R, std::tuple<Args...>, std::true_type> {
+    using Callback = R (Args...) noexcept;
+};
+template <typename R, typename... Args>
+struct CallbackTypeBase<R, std::tuple<Args...>, void, std::true_type> {
+    using Callback = R (Args...) noexcept;
+};
+template <typename R, typename... Args, typename T>
+struct CallbackTypeBase<R, std::tuple<Args...>, T, std::true_type> {
+    using Callback = R (Args..., T) noexcept;
 };
 }  // namespace detail
-
-
 template <typename... T>
-using BufferMapCallback = typename detail::CallbackTypeBase<std::tuple<MapAsyncStatus, StringView>, T...>::Callback;
+using BufferMapCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<MapAsyncStatus, StringView>, T...>::Callback;
 template <typename... T>
-using CompilationInfoCallback = typename detail::CallbackTypeBase<std::tuple<CompilationInfoRequestStatus, CompilationInfo const *>, T...>::Callback;
+using CompilationInfoCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<CompilationInfoRequestStatus, CompilationInfo const *>, T...>::Callback;
 template <typename... T>
-using CreateComputePipelineAsyncCallback = typename detail::CallbackTypeBase<std::tuple<CreatePipelineAsyncStatus, ComputePipeline, StringView>, T...>::Callback;
+using CreateComputePipelineAsyncCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<CreatePipelineAsyncStatus, ComputePipeline, StringView>, T...>::Callback;
 template <typename... T>
-using CreateRenderPipelineAsyncCallback = typename detail::CallbackTypeBase<std::tuple<CreatePipelineAsyncStatus, RenderPipeline, StringView>, T...>::Callback;
+using CreateRenderPipelineAsyncCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<CreatePipelineAsyncStatus, RenderPipeline, StringView>, T...>::Callback;
 template <typename... T>
-using PopErrorScopeCallback = typename detail::CallbackTypeBase<std::tuple<PopErrorScopeStatus, ErrorType, StringView>, T...>::Callback;
+using PopErrorScopeCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<PopErrorScopeStatus, ErrorType, StringView>, T...>::Callback;
 template <typename... T>
-using QueueWorkDoneCallback = typename detail::CallbackTypeBase<std::tuple<QueueWorkDoneStatus, StringView>, T...>::Callback;
+using QueueWorkDoneCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<QueueWorkDoneStatus, StringView>, T...>::Callback;
 template <typename... T>
-using RequestAdapterCallback = typename detail::CallbackTypeBase<std::tuple<RequestAdapterStatus, Adapter, StringView>, T...>::Callback;
+using RequestAdapterCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<RequestAdapterStatus, Adapter, StringView>, T...>::Callback;
 template <typename... T>
-using RequestDeviceCallback = typename detail::CallbackTypeBase<std::tuple<RequestDeviceStatus, Device, StringView>, T...>::Callback;
+using RequestDeviceCallback = detail::CallbackTypeBase<
+    void,
+    std::tuple<RequestDeviceStatus, Device, StringView>, T...>::Callback;
 template <typename... T>
-using DeviceLostCallback = typename detail::CallbackTypeBase<std::tuple<const Device&, DeviceLostReason, StringView>, T...>::Callback;
+using DeviceLostCallback = detail::CallbackTypeBase<void, std::tuple<const Device&, DeviceLostReason, StringView>, T...>::Callback;
 template <typename... T>
-using UncapturedErrorCallback = typename detail::CallbackTypeBase<std::tuple<const Device&, ErrorType, StringView>, T...>::Callback;
-
-
-
+using UncapturedErrorCallback = detail::CallbackTypeBase<void, std::tuple<const Device&, ErrorType, StringView>, T...>::Callback;
 
 class Adapter : public ObjectBase<Adapter, WGPUAdapter> {
   public:
@@ -1232,19 +1219,13 @@ class Adapter : public ObjectBase<Adapter, WGPUAdapter> {
     using ObjectBase::operator=;
 
     inline void GetFeatures(SupportedFeatures * features) const;
-    inline ConvertibleStatus GetInfo(AdapterInfo * info) const;
-    inline ConvertibleStatus GetLimits(Limits * limits) const;
+    inline Status GetInfo(AdapterInfo * info) const;
+    inline Status GetLimits(Limits * limits) const;
     inline Bool HasFeature(FeatureName feature) const;
-    template <typename F, typename T,
-              typename Cb = RequestDeviceCallback<T>,
-              typename CbChar = void (RequestDeviceStatus status, Device device, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = RequestDeviceCallback<>,
-              typename CbChar = std::function<void(RequestDeviceStatus status, Device device, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode, F callback) const;
 
 
   private:
@@ -1292,20 +1273,14 @@ class Buffer : public ObjectBase<Buffer, WGPUBuffer> {
     inline BufferMapState GetMapState() const;
     inline uint64_t GetSize() const;
     inline BufferUsage GetUsage() const;
-    template <typename F, typename T,
-              typename Cb = BufferMapCallback<T>,
-              typename CbChar = void (MapAsyncStatus status, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = BufferMapCallback<>,
-              typename CbChar = std::function<void(MapAsyncStatus status, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode,L callback) const;
-    inline ConvertibleStatus ReadMappedRange(size_t offset, void * data, size_t size) const;
+    template <typename F, typename T>
+    Future MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode, F callback) const;
+    inline Status ReadMappedRange(size_t offset, void * data, size_t size) const;
     inline void SetLabel(StringView label) const;
     inline void Unmap() const;
-    inline ConvertibleStatus WriteMappedRange(size_t offset, void const * data, size_t size) const;
+    inline Status WriteMappedRange(size_t offset, void const * data, size_t size) const;
 
 
   private:
@@ -1380,50 +1355,32 @@ class Device : public ObjectBase<Device, WGPUDevice> {
     inline Buffer CreateBuffer(BufferDescriptor const * descriptor) const;
     inline CommandEncoder CreateCommandEncoder(CommandEncoderDescriptor const * descriptor = nullptr) const;
     inline ComputePipeline CreateComputePipeline(ComputePipelineDescriptor const * descriptor) const;
-    template <typename F, typename T,
-              typename Cb = CreateComputePipelineAsyncCallback<T>,
-              typename CbChar = void (CreatePipelineAsyncStatus status, ComputePipeline pipeline, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = CreateComputePipelineAsyncCallback<>,
-              typename CbChar = std::function<void(CreatePipelineAsyncStatus status, ComputePipeline pipeline, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback) const;
     inline PipelineLayout CreatePipelineLayout(PipelineLayoutDescriptor const * descriptor) const;
     inline QuerySet CreateQuerySet(QuerySetDescriptor const * descriptor) const;
     inline RenderBundleEncoder CreateRenderBundleEncoder(RenderBundleEncoderDescriptor const * descriptor) const;
     inline RenderPipeline CreateRenderPipeline(RenderPipelineDescriptor const * descriptor) const;
-    template <typename F, typename T,
-              typename Cb = CreateRenderPipelineAsyncCallback<T>,
-              typename CbChar = void (CreatePipelineAsyncStatus status, RenderPipeline pipeline, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = CreateRenderPipelineAsyncCallback<>,
-              typename CbChar = std::function<void(CreatePipelineAsyncStatus status, RenderPipeline pipeline, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback) const;
     inline Sampler CreateSampler(SamplerDescriptor const * descriptor = nullptr) const;
     inline ShaderModule CreateShaderModule(ShaderModuleDescriptor const * descriptor) const;
     inline Texture CreateTexture(TextureDescriptor const * descriptor) const;
     inline void Destroy() const;
-    inline ConvertibleStatus GetAdapterInfo(AdapterInfo * adapterInfo) const;
+    inline Status GetAdapterInfo(AdapterInfo * adapterInfo) const;
     inline void GetFeatures(SupportedFeatures * features) const;
-    inline ConvertibleStatus GetLimits(Limits * limits) const;
+    inline Status GetLimits(Limits * limits) const;
     inline Future GetLostFuture() const;
     inline Queue GetQueue() const;
     inline Bool HasFeature(FeatureName feature) const;
-    template <typename F, typename T,
-              typename Cb = PopErrorScopeCallback<T>,
-              typename CbChar = void (PopErrorScopeStatus status, ErrorType type, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future PopErrorScope(CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = PopErrorScopeCallback<>,
-              typename CbChar = std::function<void(PopErrorScopeStatus status, ErrorType type, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future PopErrorScope(CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future PopErrorScope(CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future PopErrorScope(CallbackMode callbackMode, F callback) const;
     inline void PushErrorScope(ErrorFilter filter) const;
     inline void SetLabel(StringView label) const;
 
@@ -1457,16 +1414,10 @@ class Instance : public ObjectBase<Instance, WGPUInstance> {
     inline void GetWGSLLanguageFeatures(SupportedWGSLLanguageFeatures * features) const;
     inline Bool HasWGSLLanguageFeature(WGSLLanguageFeatureName feature) const;
     inline void ProcessEvents() const;
-    template <typename F, typename T,
-              typename Cb = RequestAdapterCallback<T>,
-              typename CbChar = void (RequestAdapterStatus status, Adapter adapter, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = RequestAdapterCallback<>,
-              typename CbChar = std::function<void(RequestAdapterStatus status, Adapter adapter, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode, F callback) const;
     inline WaitStatus WaitAny(size_t futureCount, FutureWaitInfo * futures, uint64_t timeoutNS) const;
 
     inline WaitStatus WaitAny(Future f, uint64_t timeout) const;
@@ -1513,16 +1464,10 @@ class Queue : public ObjectBase<Queue, WGPUQueue> {
     using ObjectBase::ObjectBase;
     using ObjectBase::operator=;
 
-    template <typename F, typename T,
-              typename Cb = QueueWorkDoneCallback<T>,
-              typename CbChar = void (QueueWorkDoneStatus status, const char* message, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future OnSubmittedWorkDone(CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = QueueWorkDoneCallback<>,
-              typename CbChar = std::function<void(QueueWorkDoneStatus status, const char* message)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future OnSubmittedWorkDone(CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future OnSubmittedWorkDone(CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future OnSubmittedWorkDone(CallbackMode callbackMode, F callback) const;
     inline void SetLabel(StringView label) const;
     inline void Submit(size_t commandCount, CommandBuffer const * commands) const;
     inline void WriteBuffer(Buffer const& buffer, uint64_t bufferOffset, void const * data, size_t size) const;
@@ -1583,16 +1528,10 @@ class ShaderModule : public ObjectBase<ShaderModule, WGPUShaderModule> {
     using ObjectBase::ObjectBase;
     using ObjectBase::operator=;
 
-    template <typename F, typename T,
-              typename Cb = CompilationInfoCallback<T>,
-              typename CbChar = void (CompilationInfoRequestStatus status, CompilationInfo const * compilationInfo, T userdata),
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*> || std::is_convertible_v<F, CbChar*>>>
-    Future GetCompilationInfo(CallbackMode callbackMode,F callback, T userdata) const;
-    template <typename L,
-              typename Cb = CompilationInfoCallback<>,
-              typename CbChar = std::function<void(CompilationInfoRequestStatus status, CompilationInfo const * compilationInfo)>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb> || std::is_convertible_v<L, CbChar>>>
-    Future GetCompilationInfo(CallbackMode callbackMode,L callback) const;
+    template <typename F, typename T>
+    Future GetCompilationInfo(CallbackMode callbackMode, F callback, T userdata) const;
+    template <typename F>
+    Future GetCompilationInfo(CallbackMode callbackMode, F callback) const;
     inline void SetLabel(StringView label) const;
 
 
@@ -1608,9 +1547,9 @@ class Surface : public ObjectBase<Surface, WGPUSurface> {
     using ObjectBase::operator=;
 
     inline void Configure(SurfaceConfiguration const * config) const;
-    inline ConvertibleStatus GetCapabilities(Adapter const& adapter, SurfaceCapabilities * capabilities) const;
+    inline Status GetCapabilities(Adapter const& adapter, SurfaceCapabilities * capabilities) const;
     inline void GetCurrentTexture(SurfaceTexture * surfaceTexture) const;
-    inline ConvertibleStatus Present() const;
+    inline Status Present() const;
     inline void SetLabel(StringView label) const;
     inline void Unconfigure() const;
 
@@ -1672,6 +1611,7 @@ class ComputePassEncoder : public ObjectBase<ComputePassEncoder, WGPUComputePass
     inline void PopDebugGroup() const;
     inline void PushDebugGroup(StringView groupLabel) const;
     inline void SetBindGroup(uint32_t groupIndex, BindGroup const& group = nullptr, size_t dynamicOffsetCount = 0, uint32_t const * dynamicOffsets = nullptr) const;
+    inline void SetImmediates(uint32_t offset, void const * data, size_t size) const;
     inline void SetLabel(StringView label) const;
     inline void SetPipeline(ComputePipeline const& pipeline) const;
     inline void WriteTimestamp(QuerySet const& querySet, uint32_t queryIndex) const;
@@ -1697,6 +1637,7 @@ class RenderBundleEncoder : public ObjectBase<RenderBundleEncoder, WGPURenderBun
     inline void PopDebugGroup() const;
     inline void PushDebugGroup(StringView groupLabel) const;
     inline void SetBindGroup(uint32_t groupIndex, BindGroup const& group = nullptr, size_t dynamicOffsetCount = 0, uint32_t const * dynamicOffsets = nullptr) const;
+    inline void SetImmediates(uint32_t offset, void const * data, size_t size) const;
     inline void SetIndexBuffer(Buffer const& buffer, IndexFormat format, uint64_t offset = 0, uint64_t size = kWholeSize) const;
     inline void SetLabel(StringView label) const;
     inline void SetPipeline(RenderPipeline const& pipeline) const;
@@ -1729,6 +1670,7 @@ class RenderPassEncoder : public ObjectBase<RenderPassEncoder, WGPURenderPassEnc
     inline void PushDebugGroup(StringView groupLabel) const;
     inline void SetBindGroup(uint32_t groupIndex, BindGroup const& group = nullptr, size_t dynamicOffsetCount = 0, uint32_t const * dynamicOffsets = nullptr) const;
     inline void SetBlendConstant(Color const * color) const;
+    inline void SetImmediates(uint32_t offset, void const * data, size_t size) const;
     inline void SetIndexBuffer(Buffer const& buffer, IndexFormat format, uint64_t offset = 0, uint64_t size = kWholeSize) const;
     inline void SetLabel(StringView label) const;
     inline void SetPipeline(RenderPipeline const& pipeline) const;
@@ -1756,34 +1698,10 @@ static_assert(offsetof(ChainedStruct, nextInChain) == offsetof(WGPUChainedStruct
 static_assert(offsetof(ChainedStruct, sType) == offsetof(WGPUChainedStruct, sType),
     "offsetof mismatch for ChainedStruct::sType");
 
-
-struct AdapterInfo {
-    inline AdapterInfo();
-    inline ~AdapterInfo();
-    AdapterInfo(const AdapterInfo&) = delete;
-    AdapterInfo& operator=(const AdapterInfo&) = delete;
-    inline AdapterInfo(AdapterInfo&&);
-    inline AdapterInfo& operator=(AdapterInfo&&);
-    inline operator const WGPUAdapterInfo&() const noexcept;
-
-    ChainedStructOut  * nextInChain = nullptr;
-    StringView const vendor = {};
-    StringView const architecture = {};
-    StringView const device = {};
-    StringView const description = {};
-    BackendType const backendType = BackendType::Undefined;
-    AdapterType const adapterType = {};
-    uint32_t const vendorID = {};
-    uint32_t const deviceID = {};
-    uint32_t const subgroupMinSize = {};
-    uint32_t const subgroupMaxSize = {};
-
-  private:
-    inline void FreeMembers();
-    static inline void Reset(AdapterInfo& value);
-};
+// NOLINTBEGIN(bugprone-invalid-enum-default-initialization)
 
 struct BlendComponent {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBlendComponent&() const noexcept;
 
     BlendOperation operation = BlendOperation::Undefined;
@@ -1792,6 +1710,7 @@ struct BlendComponent {
 };
 
 struct BufferBindingLayout {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBufferBindingLayout&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1801,25 +1720,28 @@ struct BufferBindingLayout {
 };
 
 struct BufferDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBufferDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView label = {};
     BufferUsage usage = BufferUsage::None;
-    uint64_t size;
+    uint64_t size = 0;
     Bool mappedAtCreation = false;
 };
 
 struct Color {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUColor&() const noexcept;
 
-    double r;
-    double g;
-    double b;
-    double a;
+    double r = 0;
+    double g = 0;
+    double b = 0;
+    double a = 0;
 };
 
 struct CommandBufferDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUCommandBufferDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1827,6 +1749,7 @@ struct CommandBufferDescriptor {
 };
 
 struct CommandEncoderDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUCommandEncoderDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1836,12 +1759,12 @@ struct CommandEncoderDescriptor {
 // Can be chained in Limits
 struct CompatibilityModeLimits : ChainedStructOut {
     inline CompatibilityModeLimits();
-
     struct Init;
-    inline CompatibilityModeLimits(Init&& init);
+    explicit(false) inline CompatibilityModeLimits(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUCompatibilityModeLimits&() const noexcept;
 
-    static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(uint32_t));
+    static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStructOut), alignof(uint32_t));
     alignas(kFirstMemberAlignment) uint32_t maxStorageBuffersInVertexStage = kLimitU32Undefined;
     uint32_t maxStorageTexturesInVertexStage = kLimitU32Undefined;
     uint32_t maxStorageBuffersInFragmentStage = kLimitU32Undefined;
@@ -1849,33 +1772,34 @@ struct CompatibilityModeLimits : ChainedStructOut {
 };
 
 struct ConstantEntry {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUConstantEntry&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView key = {};
-    double value;
+    double value = 0;
 };
 
 // Can be chained in CompilationMessage
 struct DawnCompilationMessageUtf16 : ChainedStruct {
     inline DawnCompilationMessageUtf16();
-
     struct Init;
-    inline DawnCompilationMessageUtf16(Init&& init);
+    explicit(false) inline DawnCompilationMessageUtf16(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUDawnCompilationMessageUtf16&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(uint64_t));
-    alignas(kFirstMemberAlignment) uint64_t linePos;
-    uint64_t offset;
-    uint64_t length;
+    alignas(kFirstMemberAlignment) uint64_t linePos = 0;
+    uint64_t offset = 0;
+    uint64_t length = 0;
 };
 
 // Can be chained in SurfaceDescriptor
 struct EmscriptenSurfaceSourceCanvasHTMLSelector : ChainedStruct {
     inline EmscriptenSurfaceSourceCanvasHTMLSelector();
-
     struct Init;
-    inline EmscriptenSurfaceSourceCanvasHTMLSelector(Init&& init);
+    explicit(false) inline EmscriptenSurfaceSourceCanvasHTMLSelector(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUEmscriptenSurfaceSourceCanvasHTMLSelector&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(StringView));
@@ -1883,9 +1807,10 @@ struct EmscriptenSurfaceSourceCanvasHTMLSelector : ChainedStruct {
 };
 
 struct Extent3D {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUExtent3D&() const noexcept;
 
-    uint32_t width;
+    uint32_t width = 0;
     uint32_t height = 1;
     uint32_t depthOrArrayLayers = 1;
 };
@@ -1893,9 +1818,9 @@ struct Extent3D {
 // Can be chained in BindGroupEntry
 struct ExternalTextureBindingEntry : ChainedStruct {
     inline ExternalTextureBindingEntry();
-
     struct Init;
-    inline ExternalTextureBindingEntry(Init&& init);
+    explicit(false) inline ExternalTextureBindingEntry(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUExternalTextureBindingEntry&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(ExternalTexture));
@@ -1905,20 +1830,22 @@ struct ExternalTextureBindingEntry : ChainedStruct {
 // Can be chained in BindGroupLayoutEntry
 struct ExternalTextureBindingLayout : ChainedStruct {
     inline ExternalTextureBindingLayout();
-
     struct Init;
-    inline ExternalTextureBindingLayout(Init&& init);
+    explicit(false) inline ExternalTextureBindingLayout(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUExternalTextureBindingLayout&() const noexcept;
 
-};
+    };
 
 struct Future {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUFuture&() const noexcept;
 
-    uint64_t id;
+    uint64_t id = 0;
 };
 
 struct InstanceLimits {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUInstanceLimits&() const noexcept;
 
     ChainedStructOut  * nextInChain = nullptr;
@@ -1926,12 +1853,14 @@ struct InstanceLimits {
 };
 
 struct INTERNAL_HAVE_EMDAWNWEBGPU_HEADER {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUINTERNAL_HAVE_EMDAWNWEBGPU_HEADER&() const noexcept;
 
     Bool unused = false;
 };
 
 struct MultisampleState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUMultisampleState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1941,6 +1870,7 @@ struct MultisampleState {
 };
 
 struct Origin3D {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUOrigin3D&() const noexcept;
 
     uint32_t x = 0;
@@ -1949,6 +1879,7 @@ struct Origin3D {
 };
 
 struct PassTimestampWrites {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUPassTimestampWrites&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1958,16 +1889,18 @@ struct PassTimestampWrites {
 };
 
 struct PipelineLayoutDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUPipelineLayoutDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView label = {};
-    size_t bindGroupLayoutCount;
+    size_t bindGroupLayoutCount = 0;
     BindGroupLayout const * bindGroupLayouts = nullptr;
     uint32_t immediateSize = 0;
 };
 
 struct PrimitiveState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUPrimitiveState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1979,15 +1912,17 @@ struct PrimitiveState {
 };
 
 struct QuerySetDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUQuerySetDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView label = {};
     QueryType type = {};
-    uint32_t count;
+    uint32_t count = 0;
 };
 
 struct QueueDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUQueueDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -1995,6 +1930,7 @@ struct QueueDescriptor {
 };
 
 struct RenderBundleDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderBundleDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2002,11 +1938,12 @@ struct RenderBundleDescriptor {
 };
 
 struct RenderBundleEncoderDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderBundleEncoderDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView label = {};
-    size_t colorFormatCount;
+    size_t colorFormatCount = 0;
     TextureFormat const * colorFormats = nullptr;
     TextureFormat depthStencilFormat = TextureFormat::Undefined;
     uint32_t sampleCount = 1;
@@ -2015,6 +1952,7 @@ struct RenderBundleEncoderDescriptor {
 };
 
 struct RenderPassDepthStencilAttachment {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderPassDepthStencilAttachment&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2032,9 +1970,9 @@ struct RenderPassDepthStencilAttachment {
 // Can be chained in RenderPassDescriptor
 struct RenderPassMaxDrawCount : ChainedStruct {
     inline RenderPassMaxDrawCount();
-
     struct Init;
-    inline RenderPassMaxDrawCount(Init&& init);
+    explicit(false) inline RenderPassMaxDrawCount(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderPassMaxDrawCount&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(uint64_t));
@@ -2044,16 +1982,17 @@ struct RenderPassMaxDrawCount : ChainedStruct {
 // Can be chained in RequestAdapterOptions
 struct RequestAdapterWebXROptions : ChainedStruct {
     inline RequestAdapterWebXROptions();
-
     struct Init;
-    inline RequestAdapterWebXROptions(Init&& init);
+    explicit(false) inline RequestAdapterWebXROptions(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURequestAdapterWebXROptions&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(Bool));
-    alignas(kFirstMemberAlignment) Bool xrCompatible;
+    alignas(kFirstMemberAlignment) Bool xrCompatible = false;
 };
 
 struct SamplerBindingLayout {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSamplerBindingLayout&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2061,6 +2000,7 @@ struct SamplerBindingLayout {
 };
 
 struct SamplerDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSamplerDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2080,22 +2020,22 @@ struct SamplerDescriptor {
 // Can be chained in ShaderModuleDescriptor
 struct ShaderSourceSPIRV : ChainedStruct {
     inline ShaderSourceSPIRV();
-
     struct Init;
-    inline ShaderSourceSPIRV(Init&& init);
+    explicit(false) inline ShaderSourceSPIRV(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUShaderSourceSPIRV&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(uint32_t));
-    alignas(kFirstMemberAlignment) uint32_t codeSize;
+    alignas(kFirstMemberAlignment) uint32_t codeSize = 0;
     uint32_t const * code = nullptr;
 };
 
 // Can be chained in ShaderModuleDescriptor
 struct ShaderSourceWGSL : ChainedStruct {
     inline ShaderSourceWGSL();
-
     struct Init;
-    inline ShaderSourceWGSL(Init&& init);
+    explicit(false) inline ShaderSourceWGSL(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUShaderSourceWGSL&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(StringView));
@@ -2103,6 +2043,7 @@ struct ShaderSourceWGSL : ChainedStruct {
 };
 
 struct StencilFaceState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUStencilFaceState&() const noexcept;
 
     CompareFunction compare = CompareFunction::Undefined;
@@ -2112,12 +2053,26 @@ struct StencilFaceState {
 };
 
 struct StorageTextureBindingLayout {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUStorageTextureBindingLayout&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StorageTextureAccess access = StorageTextureAccess::Undefined;
     TextureFormat format = TextureFormat::Undefined;
     TextureViewDimension viewDimension = TextureViewDimension::Undefined;
+};
+
+struct SubgroupMatrixConfig {
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    inline operator const WGPUSubgroupMatrixConfig&() const noexcept;
+
+    SubgroupMatrixComponentType componentType = {};
+    SubgroupMatrixComponentType resultComponentType = {};
+    uint32_t M = 0;
+    uint32_t N = 0;
+    uint32_t K = 0;
+    uint32_t minSubgroupSize = 0;
+    uint32_t maxSubgroupSize = 0;
 };
 
 struct SupportedFeatures {
@@ -2127,9 +2082,10 @@ struct SupportedFeatures {
     SupportedFeatures& operator=(const SupportedFeatures&) = delete;
     inline SupportedFeatures(SupportedFeatures&&);
     inline SupportedFeatures& operator=(SupportedFeatures&&);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSupportedFeatures&() const noexcept;
 
-    size_t const featureCount = {};
+    size_t const featureCount = 0;
     FeatureName const * const features = nullptr;
 
   private:
@@ -2144,9 +2100,10 @@ struct SupportedInstanceFeatures {
     SupportedInstanceFeatures& operator=(const SupportedInstanceFeatures&) = delete;
     inline SupportedInstanceFeatures(SupportedInstanceFeatures&&);
     inline SupportedInstanceFeatures& operator=(SupportedInstanceFeatures&&);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSupportedInstanceFeatures&() const noexcept;
 
-    size_t const featureCount = {};
+    size_t const featureCount = 0;
     InstanceFeatureName const * const features = nullptr;
 
   private:
@@ -2161,9 +2118,10 @@ struct SupportedWGSLLanguageFeatures {
     SupportedWGSLLanguageFeatures& operator=(const SupportedWGSLLanguageFeatures&) = delete;
     inline SupportedWGSLLanguageFeatures(SupportedWGSLLanguageFeatures&&);
     inline SupportedWGSLLanguageFeatures& operator=(SupportedWGSLLanguageFeatures&&);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSupportedWGSLLanguageFeatures&() const noexcept;
 
-    size_t const featureCount = {};
+    size_t const featureCount = 0;
     WGSLLanguageFeatureName const * const features = nullptr;
 
   private:
@@ -2178,15 +2136,16 @@ struct SurfaceCapabilities {
     SurfaceCapabilities& operator=(const SurfaceCapabilities&) = delete;
     inline SurfaceCapabilities(SurfaceCapabilities&&);
     inline SurfaceCapabilities& operator=(SurfaceCapabilities&&);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSurfaceCapabilities&() const noexcept;
 
     ChainedStructOut  * nextInChain = nullptr;
     TextureUsage const usages = TextureUsage::None;
-    size_t const formatCount = {};
+    size_t const formatCount = 0;
     TextureFormat const * const formats = nullptr;
-    size_t const presentModeCount = {};
+    size_t const presentModeCount = 0;
     PresentMode const * const presentModes = nullptr;
-    size_t const alphaModeCount = {};
+    size_t const alphaModeCount = 0;
     CompositeAlphaMode const * const alphaModes = nullptr;
 
   private:
@@ -2197,9 +2156,9 @@ struct SurfaceCapabilities {
 // Can be chained in SurfaceDescriptor
 struct SurfaceColorManagement : ChainedStruct {
     inline SurfaceColorManagement();
-
     struct Init;
-    inline SurfaceColorManagement(Init&& init);
+    explicit(false) inline SurfaceColorManagement(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSurfaceColorManagement&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(PredefinedColorSpace));
@@ -2208,14 +2167,15 @@ struct SurfaceColorManagement : ChainedStruct {
 };
 
 struct SurfaceConfiguration {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSurfaceConfiguration&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     Device device = nullptr;
     TextureFormat format = TextureFormat::Undefined;
     TextureUsage usage = TextureUsage::RenderAttachment;
-    uint32_t width;
-    uint32_t height;
+    uint32_t width = 0;
+    uint32_t height = 0;
     size_t viewFormatCount = 0;
     TextureFormat const * viewFormats = nullptr;
     CompositeAlphaMode alphaMode = CompositeAlphaMode::Auto;
@@ -2223,6 +2183,7 @@ struct SurfaceConfiguration {
 };
 
 struct SurfaceTexture {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSurfaceTexture&() const noexcept;
 
     ChainedStructOut  * nextInChain = nullptr;
@@ -2231,6 +2192,7 @@ struct SurfaceTexture {
 };
 
 struct TexelCopyBufferLayout {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTexelCopyBufferLayout&() const noexcept;
 
     uint64_t offset = 0;
@@ -2239,6 +2201,7 @@ struct TexelCopyBufferLayout {
 };
 
 struct TextureBindingLayout {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTextureBindingLayout&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2250,9 +2213,9 @@ struct TextureBindingLayout {
 // Can be chained in TextureDescriptor
 struct TextureBindingViewDimension : ChainedStruct {
     inline TextureBindingViewDimension();
-
     struct Init;
-    inline TextureBindingViewDimension(Init&& init);
+    explicit(false) inline TextureBindingViewDimension(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTextureBindingViewDimension&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(TextureViewDimension));
@@ -2260,6 +2223,7 @@ struct TextureBindingViewDimension : ChainedStruct {
 };
 
 struct TextureComponentSwizzle {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTextureComponentSwizzle&() const noexcept;
 
     ComponentSwizzle r = ComponentSwizzle::Undefined;
@@ -2269,19 +2233,43 @@ struct TextureComponentSwizzle {
 };
 
 struct VertexAttribute {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUVertexAttribute&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     VertexFormat format = {};
-    uint64_t offset;
-    uint32_t shaderLocation;
+    uint64_t offset = 0;
+    uint32_t shaderLocation = 0;
+};
+
+// Can be chained in AdapterInfo
+struct AdapterPropertiesSubgroupMatrixConfigs : ChainedStructOut {
+    inline AdapterPropertiesSubgroupMatrixConfigs();
+    struct Init;
+    explicit(false) inline AdapterPropertiesSubgroupMatrixConfigs(Init&& init);
+    inline ~AdapterPropertiesSubgroupMatrixConfigs();
+    AdapterPropertiesSubgroupMatrixConfigs(const AdapterPropertiesSubgroupMatrixConfigs&) = delete;
+    AdapterPropertiesSubgroupMatrixConfigs& operator=(const AdapterPropertiesSubgroupMatrixConfigs&) = delete;
+    inline AdapterPropertiesSubgroupMatrixConfigs(AdapterPropertiesSubgroupMatrixConfigs&&);
+    inline AdapterPropertiesSubgroupMatrixConfigs& operator=(AdapterPropertiesSubgroupMatrixConfigs&&);
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    inline operator const WGPUAdapterPropertiesSubgroupMatrixConfigs&() const noexcept;
+
+    static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStructOut), alignof(size_t));
+    alignas(kFirstMemberAlignment) size_t const configCount = 0;
+    SubgroupMatrixConfig const * const configs = nullptr;
+
+  private:
+    inline void FreeMembers();
+    static inline void Reset(AdapterPropertiesSubgroupMatrixConfigs& value);
 };
 
 struct BindGroupEntry {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBindGroupEntry&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
-    uint32_t binding;
+    uint32_t binding = 0;
     Buffer buffer = nullptr;
     uint64_t offset = 0;
     uint64_t size = kWholeSize;
@@ -2290,10 +2278,11 @@ struct BindGroupEntry {
 };
 
 struct BindGroupLayoutEntry {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBindGroupLayoutEntry&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
-    uint32_t binding;
+    uint32_t binding = 0;
     ShaderStage visibility = ShaderStage::None;
     uint32_t bindingArraySize = 0;
     BufferBindingLayout buffer = { nullptr, BufferBindingType::BindingNotUsed, false, 0 };
@@ -2303,6 +2292,7 @@ struct BindGroupLayoutEntry {
 };
 
 struct BlendState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBlendState&() const noexcept;
 
     BlendComponent color = {};
@@ -2310,18 +2300,20 @@ struct BlendState {
 };
 
 struct CompilationMessage {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUCompilationMessage&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView message = {};
     CompilationMessageType type = {};
-    uint64_t lineNum;
-    uint64_t linePos;
-    uint64_t offset;
-    uint64_t length;
+    uint64_t lineNum = 0;
+    uint64_t linePos = 0;
+    uint64_t offset = 0;
+    uint64_t length = 0;
 };
 
 struct ComputePassDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUComputePassDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2330,6 +2322,7 @@ struct ComputePassDescriptor {
 };
 
 struct ComputeState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUComputeState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2340,6 +2333,7 @@ struct ComputeState {
 };
 
 struct DepthStencilState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUDepthStencilState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2356,6 +2350,7 @@ struct DepthStencilState {
 };
 
 struct FutureWaitInfo {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUFutureWaitInfo&() const noexcept;
 
     Future future = {};
@@ -2363,6 +2358,7 @@ struct FutureWaitInfo {
 };
 
 struct InstanceDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUInstanceDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2372,6 +2368,7 @@ struct InstanceDescriptor {
 };
 
 struct Limits {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPULimits&() const noexcept;
 
     ChainedStructOut  * nextInChain = nullptr;
@@ -2410,6 +2407,7 @@ struct Limits {
 };
 
 struct RenderPassColorAttachment {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderPassColorAttachment&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2422,6 +2420,7 @@ struct RenderPassColorAttachment {
 };
 
 struct RequestAdapterOptions {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURequestAdapterOptions&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2433,6 +2432,7 @@ struct RequestAdapterOptions {
 };
 
 struct ShaderModuleDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUShaderModuleDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2440,6 +2440,7 @@ struct ShaderModuleDescriptor {
 };
 
 struct SurfaceDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUSurfaceDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2447,6 +2448,7 @@ struct SurfaceDescriptor {
 };
 
 struct TexelCopyBufferInfo {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTexelCopyBufferInfo&() const noexcept;
 
     TexelCopyBufferLayout layout = {};
@@ -2454,6 +2456,7 @@ struct TexelCopyBufferInfo {
 };
 
 struct TexelCopyTextureInfo {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTexelCopyTextureInfo&() const noexcept;
 
     Texture texture = nullptr;
@@ -2465,9 +2468,9 @@ struct TexelCopyTextureInfo {
 // Can be chained in TextureViewDescriptor
 struct TextureComponentSwizzleDescriptor : ChainedStruct {
     inline TextureComponentSwizzleDescriptor();
-
     struct Init;
-    inline TextureComponentSwizzleDescriptor(Init&& init);
+    explicit(false) inline TextureComponentSwizzleDescriptor(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTextureComponentSwizzleDescriptor&() const noexcept;
 
     static constexpr size_t kFirstMemberAlignment = detail::ConstexprMax(alignof(ChainedStruct), alignof(TextureComponentSwizzle));
@@ -2475,6 +2478,7 @@ struct TextureComponentSwizzleDescriptor : ChainedStruct {
 };
 
 struct TextureDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTextureDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2490,16 +2494,45 @@ struct TextureDescriptor {
 };
 
 struct VertexBufferLayout {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUVertexBufferLayout&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     VertexStepMode stepMode = VertexStepMode::Undefined;
-    uint64_t arrayStride;
-    size_t attributeCount;
+    uint64_t arrayStride = 0;
+    size_t attributeCount = 0;
     VertexAttribute const * attributes = nullptr;
 };
 
+struct AdapterInfo {
+    inline AdapterInfo();
+    inline ~AdapterInfo();
+    AdapterInfo(const AdapterInfo&) = delete;
+    AdapterInfo& operator=(const AdapterInfo&) = delete;
+    inline AdapterInfo(AdapterInfo&&);
+    inline AdapterInfo& operator=(AdapterInfo&&);
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    inline operator const WGPUAdapterInfo&() const noexcept;
+
+    ChainedStructOut  * nextInChain = nullptr;
+    StringView const vendor = {};
+    StringView const architecture = {};
+    StringView const device = {};
+    StringView const description = {};
+    BackendType const backendType = BackendType::Undefined;
+    AdapterType const adapterType = {};
+    uint32_t const vendorID = 0;
+    uint32_t const deviceID = 0;
+    uint32_t const subgroupMinSize = 0;
+    uint32_t const subgroupMaxSize = 0;
+
+  private:
+    inline void FreeMembers();
+    static inline void Reset(AdapterInfo& value);
+};
+
 struct BindGroupDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBindGroupDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2510,6 +2543,7 @@ struct BindGroupDescriptor {
 };
 
 struct BindGroupLayoutDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUBindGroupLayoutDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2519,6 +2553,7 @@ struct BindGroupLayoutDescriptor {
 };
 
 struct ColorTargetState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUColorTargetState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2528,14 +2563,16 @@ struct ColorTargetState {
 };
 
 struct CompilationInfo {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUCompilationInfo&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
-    size_t messageCount;
+    size_t messageCount = 0;
     CompilationMessage const * messages = nullptr;
 };
 
 struct ComputePipelineDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUComputePipelineDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2544,12 +2581,49 @@ struct ComputePipelineDescriptor {
     ComputeState compute = {};
 };
 
+namespace detail {
+struct DeviceDescriptor {
+    ChainedStruct const * nextInChain = nullptr;
+    StringView label = {};
+    size_t requiredFeatureCount = 0;
+    FeatureName const * requiredFeatures = nullptr;
+    Limits const * requiredLimits = nullptr;
+    QueueDescriptor defaultQueue = {};
+    WGPUDeviceLostCallbackInfo deviceLostCallbackInfo = WGPU_DEVICE_LOST_CALLBACK_INFO_INIT;
+    WGPUUncapturedErrorCallbackInfo uncapturedErrorCallbackInfo = WGPU_UNCAPTURED_ERROR_CALLBACK_INFO_INIT;
+};
+}  // namespace detail
+struct DeviceDescriptor : protected detail::DeviceDescriptor {
+    inline DeviceDescriptor();
+    struct Init;
+    explicit(false) inline DeviceDescriptor(Init&& init);
+    // NOLINTNEXTLINE(google-explicit-constructor)
+    inline operator const WGPUDeviceDescriptor&() const noexcept;
+
+    using detail::DeviceDescriptor::nextInChain;
+    using detail::DeviceDescriptor::label;
+    using detail::DeviceDescriptor::requiredFeatureCount;
+    using detail::DeviceDescriptor::requiredFeatures;
+    using detail::DeviceDescriptor::requiredLimits;
+    using detail::DeviceDescriptor::defaultQueue;
+
+    template <typename F, typename T>
+    void SetDeviceLostCallback(CallbackMode callbackMode, F callback, T userdata);
+    template <typename F>
+    void SetDeviceLostCallback(CallbackMode callbackMode, F callback);
+    template <typename F, typename T>
+    void SetUncapturedErrorCallback(F callback, T userdata);
+    template <typename F>
+    void SetUncapturedErrorCallback(F callback);
+};
+
 struct RenderPassDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderPassDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
     StringView label = {};
-    size_t colorAttachmentCount;
+    size_t colorAttachmentCount = 0;
     RenderPassColorAttachment const * colorAttachments = nullptr;
     RenderPassDepthStencilAttachment const * depthStencilAttachment = nullptr;
     QuerySet occlusionQuerySet = nullptr;
@@ -2557,6 +2631,7 @@ struct RenderPassDescriptor {
 };
 
 struct TextureViewDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUTextureViewDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2572,6 +2647,7 @@ struct TextureViewDescriptor {
 };
 
 struct VertexState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUVertexState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2584,6 +2660,7 @@ struct VertexState {
 };
 
 struct FragmentState {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPUFragmentState&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2591,11 +2668,12 @@ struct FragmentState {
     StringView entryPoint = {};
     size_t constantCount = 0;
     ConstantEntry const * constants = nullptr;
-    size_t targetCount;
+    size_t targetCount = 0;
     ColorTargetState const * targets = nullptr;
 };
 
 struct RenderPipelineDescriptor {
+    // NOLINTNEXTLINE(google-explicit-constructor)
     inline operator const WGPURenderPipelineDescriptor&() const noexcept;
 
     ChainedStruct const * nextInChain = nullptr;
@@ -2608,147 +2686,306 @@ struct RenderPipelineDescriptor {
     FragmentState const * fragment = nullptr;
 };
 
+// NOLINTEND(bugprone-invalid-enum-default-initialization)
 
+// Callback info handling is generated and/or custom implemented here to convert the types between C and C++.
 namespace detail {
-struct DeviceDescriptor {
-    ChainedStruct const * nextInChain = nullptr;
-    StringView label = {};
-    size_t requiredFeatureCount = 0;
-    FeatureName const * requiredFeatures = nullptr;
-    Limits const * requiredLimits = nullptr;
-    QueueDescriptor defaultQueue = {};
-    WGPUDeviceLostCallbackInfo deviceLostCallbackInfo = WGPU_DEVICE_LOST_CALLBACK_INFO_INIT;
-    WGPUUncapturedErrorCallbackInfo uncapturedErrorCallbackInfo = WGPU_UNCAPTURED_ERROR_CALLBACK_INFO_INIT;
+struct Untyped {};
+
+// The current interface of CppFTraits exposes the following values:
+//   - CppFTraits::capturing: true if the callback is a capturing callback (i.e. a lambda that
+//     captures its environment).
+//   - CppFTraits::PtrT: The C++ callback function pointer type.
+//   - CppFTraits::ReturnT: The return type of the C++ callback function pointer.
+//   - CppFTraits::BaseArgsTuple: A tuple of the C++ arguments minus the user specified typed
+//     parameter.
+//
+// Implementation notes:
+//   - The |Untyped| struct is only used to differentiate whether |T| is a user specified type
+//     in which case we need to strip the type from the callback arguments for speecialization
+//     deduction.
+template <typename CppFT, typename CppFPtr, typename T>
+struct CppFTraitsImpl;
+// Specialization for raw function pointers.
+template <typename CppFT, typename R, typename... CppArgs, typename T>
+struct CppFTraitsImpl<CppFT, R(*)(CppArgs...), T> {
+    using PtrT = R(*)(CppArgs...);
+    using ReturnT = R;
+    static constexpr bool capturing = false;
+
+    static constexpr size_t NumCppArgs = sizeof...(CppArgs);
+    using BaseArgsTuple = decltype([]<std::size_t... Is>(std::index_sequence<Is...>) {
+        return std::type_identity<std::tuple<std::tuple_element_t<Is, std::tuple<CppArgs...>>...>>{};
+    }(std::make_index_sequence<std::is_same_v<T, Untyped> ? NumCppArgs : NumCppArgs - 1>{})
+    )::type;
 };
+// Specialization for noexcept raw function pointers.
+template <typename CppFT, typename R, typename... CppArgs, typename T>
+struct CppFTraitsImpl<CppFT, R(*)(CppArgs...) noexcept, T> {
+    using PtrT = R(*)(CppArgs...) noexcept;
+    using ReturnT = R;
+    static constexpr bool capturing = false;
+
+    static constexpr size_t NumCppArgs = sizeof...(CppArgs);
+    using BaseArgsTuple = decltype([]<std::size_t... Is>(std::index_sequence<Is...>) {
+        return std::type_identity<std::tuple<std::tuple_element_t<Is, std::tuple<CppArgs...>>...>>{};
+    }(std::make_index_sequence<std::is_same_v<T, Untyped> ? NumCppArgs : NumCppArgs - 1>{})
+    )::type;
+};
+// Specialization for member function pointers (lambdas);
+template <typename CppFT, typename R, typename C, typename... CppArgs, typename T>
+struct CppFTraitsImpl<CppFT, R(C::*)(CppArgs...) const, T> {
+    using PtrT = R(*)(CppArgs...);
+    using ReturnT = R;
+    static constexpr bool capturing = !std::is_convertible_v<CppFT, PtrT>;
+
+    static constexpr size_t NumCppArgs = sizeof...(CppArgs);
+    using BaseArgsTuple = decltype([]<std::size_t... Is>(std::index_sequence<Is...>) {
+        return std::type_identity<std::tuple<std::tuple_element_t<Is, std::tuple<CppArgs...>>...>>{};
+    }(std::make_index_sequence<std::is_same_v<T, Untyped> ? NumCppArgs : NumCppArgs - 1>{})
+    )::type;
+};
+// Specialization for noexcept member function pointers (noexcept lambdas);
+template <typename CppFT, typename R, typename C, typename... CppArgs, typename T>
+struct CppFTraitsImpl<CppFT, R(C::*)(CppArgs...) const noexcept, T> {
+    using PtrT = R(*)(CppArgs...) noexcept;
+    using ReturnT = R;
+    static constexpr bool capturing = !std::is_convertible_v<CppFT, PtrT>;
+
+    static constexpr size_t NumCppArgs = sizeof...(CppArgs);
+    using BaseArgsTuple = decltype([]<std::size_t... Is>(std::index_sequence<Is...>) {
+        return std::type_identity<std::tuple<std::tuple_element_t<Is, std::tuple<CppArgs...>>...>>{};
+    }(std::make_index_sequence<std::is_same_v<T, Untyped> ? NumCppArgs : NumCppArgs - 1>{})
+    )::type;
+};
+template <typename CppFT, typename T = Untyped>
+struct CppFTraits : CppFTraitsImpl<CppFT, decltype(&CppFT::operator()), T> {};
+template <typename R, typename... CppArgs, typename T>
+struct CppFTraits<R(*)(CppArgs...), T> :
+    CppFTraitsImpl<R(*)(CppArgs...), R(*)(CppArgs...), T> {};
+template <typename R, typename... CppArgs, typename T>
+struct CppFTraits<R(*)(CppArgs...) noexcept, T> :
+    CppFTraitsImpl<R(*)(CppArgs...) noexcept, R(*)(CppArgs...) noexcept, T> {};
+
+// CArgConverter are specialization structs that specialize a conversion from a C CallbackInfo's
+// callback argument types to a set of valid C++ types. These specializations provide us a way to
+// support additional C++ callback types, i.e. converting raw pointers to more C++ friendly
+// structures when applicable.
+template <typename CInfoT, typename CppArgs>
+struct CArgConverter;
+template <>
+struct CArgConverter<WGPUBufferMapCallbackInfo, std::tuple<MapAsyncStatus, StringView>> {
+    using Result = std::tuple<MapAsyncStatus, StringView>;
+    static Result Convert(WGPUMapAsyncStatus status, WGPUStringView message) {
+        return std::make_tuple(static_cast<MapAsyncStatus>(status), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPUCompilationInfoCallbackInfo, std::tuple<CompilationInfoRequestStatus, CompilationInfo const *>> {
+    using Result = std::tuple<CompilationInfoRequestStatus, CompilationInfo const *>;
+    static Result Convert(WGPUCompilationInfoRequestStatus status, WGPUCompilationInfo const * compilationInfo) {
+        return std::make_tuple(static_cast<CompilationInfoRequestStatus>(status), reinterpret_cast<CompilationInfo const*>(compilationInfo));
+    }
+};
+template <>
+struct CArgConverter<WGPUCreateComputePipelineAsyncCallbackInfo, std::tuple<CreatePipelineAsyncStatus, ComputePipeline, StringView>> {
+    using Result = std::tuple<CreatePipelineAsyncStatus, ComputePipeline, StringView>;
+    static Result Convert(WGPUCreatePipelineAsyncStatus status, WGPUComputePipeline pipeline, WGPUStringView message) {
+        return std::make_tuple(static_cast<CreatePipelineAsyncStatus>(status), ComputePipeline::Acquire(pipeline), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPUCreateRenderPipelineAsyncCallbackInfo, std::tuple<CreatePipelineAsyncStatus, RenderPipeline, StringView>> {
+    using Result = std::tuple<CreatePipelineAsyncStatus, RenderPipeline, StringView>;
+    static Result Convert(WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline, WGPUStringView message) {
+        return std::make_tuple(static_cast<CreatePipelineAsyncStatus>(status), RenderPipeline::Acquire(pipeline), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPUPopErrorScopeCallbackInfo, std::tuple<PopErrorScopeStatus, ErrorType, StringView>> {
+    using Result = std::tuple<PopErrorScopeStatus, ErrorType, StringView>;
+    static Result Convert(WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message) {
+        return std::make_tuple(static_cast<PopErrorScopeStatus>(status), static_cast<ErrorType>(type), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPUQueueWorkDoneCallbackInfo, std::tuple<QueueWorkDoneStatus, StringView>> {
+    using Result = std::tuple<QueueWorkDoneStatus, StringView>;
+    static Result Convert(WGPUQueueWorkDoneStatus status, WGPUStringView message) {
+        return std::make_tuple(static_cast<QueueWorkDoneStatus>(status), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPURequestAdapterCallbackInfo, std::tuple<RequestAdapterStatus, Adapter, StringView>> {
+    using Result = std::tuple<RequestAdapterStatus, Adapter, StringView>;
+    static Result Convert(WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message) {
+        return std::make_tuple(static_cast<RequestAdapterStatus>(status), Adapter::Acquire(adapter), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPURequestDeviceCallbackInfo, std::tuple<RequestDeviceStatus, Device, StringView>> {
+    using Result = std::tuple<RequestDeviceStatus, Device, StringView>;
+    static Result Convert(WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message) {
+        return std::make_tuple(static_cast<RequestDeviceStatus>(status), Device::Acquire(device), StringView {
+    message.data,
+    message.length
+});
+    }
+};
+template <>
+struct CArgConverter<WGPUDeviceLostCallbackInfo,
+                     std::tuple<const Device&, DeviceLostReason, StringView>> {
+    using Result = std::tuple<const Device&, DeviceLostReason, StringView>;
+    static Result Convert(WGPUDevice const* device,
+                          WGPUDeviceLostReason reason,
+                          WGPUStringView message) {
+        return std::make_tuple(std::cref(*reinterpret_cast<const Device*>(device)),
+                               static_cast<DeviceLostReason>(reason), message);
+    }
+};
+template <>
+struct CArgConverter<WGPUUncapturedErrorCallbackInfo,
+                     std::tuple<const Device&, ErrorType, StringView>> {
+    using Result = std::tuple<const Device&, ErrorType, StringView>;
+    static Result Convert(WGPUDevice const* device, WGPUErrorType type, WGPUStringView message) {
+        return std::make_tuple(std::cref(*reinterpret_cast<const Device*>(device)),
+                               static_cast<ErrorType>(type), message);
+    }
+};
+
+// The CallbackHelper struct implements the static functions needed to convert the base C callbacks
+// into the user provided C++ callbacks. More than anything, it handles converting the real C
+// callback arguments (i.e. not the userdata pointers we use internally) to C++ arguments, and
+// casts the userdata pointers appropriately to ensure that everything is typed.
+template <typename R, typename CInfoT, typename CppF, typename CArgsTuple, typename Indices>
+struct CallbackHelperImpl;
+template <typename R, typename CInfoT, typename CppF, typename... CArgs, std::size_t... Is>
+struct CallbackHelperImpl<R, CInfoT, CppF, std::tuple<CArgs...>, std::index_sequence<Is...>> {
+    // Implementation for callbacks without an additional typed argument. We support capturing
+    // lambdas if users can specify a callback mode in this case and make an allocation.
+    static R Call(std::tuple_element_t<Is, std::tuple<CArgs...>>... cArgs,
+                     void* callbackParam, void*) {
+        using CppFTraits = CppFTraits<CppF>;
+        using Converter = CArgConverter<CInfoT, typename CppFTraits::BaseArgsTuple>;
+
+        if constexpr (CppFTraits::capturing) {
+            std::unique_ptr<CppF> callback(reinterpret_cast<CppF*>(callbackParam));
+            return std::apply(*callback, Converter::Convert(cArgs...));
+        } else {
+            auto callback = reinterpret_cast<CppFTraits::PtrT>(callbackParam);
+            return std::apply(callback, Converter::Convert(cArgs...));
+        }
+    }
+
+    // Implementation for callbacks where the user specifies an additional typed argument. We do
+    // not support capturing lambdas in this case since the user is already providing a typed
+    // argument and would make more sense for any other state to be capturing by that argument
+    // instead.
+    template <typename T>
+    static R Call(std::tuple_element_t<Is, std::tuple<CArgs...>>... cArgs,
+                     void* callbackParam, void* userdataParam) {
+        using CppFTraits = CppFTraits<CppF, T>;
+        using Converter = CArgConverter<CInfoT, typename CppFTraits::BaseArgsTuple>;
+
+        auto callback = reinterpret_cast<CppFTraits::PtrT>(callbackParam);
+        auto param = std::make_tuple(static_cast<T>(userdataParam));
+        return std::apply(callback, std::tuple_cat(Converter::Convert(cArgs...), param));
+    }
+};
+template <typename CInfoT, typename F, typename CbT>
+struct CallbackHelper;
+template <typename CInfoT, typename F, typename R, typename... CArgs>
+struct CallbackHelper<CInfoT, F, R(*)(CArgs...)> {
+    static constexpr size_t NumCArgs = sizeof...(CArgs);
+    using CArgsTuple = std::tuple<CArgs...>;
+    static_assert(NumCArgs >= 2, "C Function pointers must have two void* trailing arguments.");
+    static_assert(
+        std::is_same_v<std::tuple_element_t<NumCArgs - 1, CArgsTuple>, void*>,
+        "C Function pointer's last argument must be void*."
+    );
+    static_assert(
+        std::is_same_v<std::tuple_element_t<NumCArgs - 2, CArgsTuple>, void*>,
+        "C Function pointer's second to last argument must be void*."
+    );
+
+    using Impl = CallbackHelperImpl<R, CInfoT, F, CArgsTuple, std::make_index_sequence<NumCArgs - 2>>;
+    static R Call(CArgs... args) {
+        return Impl::Call(std::forward<CArgs>(args)...);
+    }
+    template <typename T>
+    static R Call(CArgs... args) {
+        return Impl::template Call<T>(std::forward<CArgs>(args)...);
+    }
+};
+
+// The CallbackInfoHelper provides a utility to create a C CallbackInfo struct type from a C++
+// callback. This allows us to de-duplicates the logic used for WebGPU structs that have
+// CallbackInfo members and WebGPU API functions that return a Future.
+template <typename CInfoT, typename F>
+struct CallbackInfoHelper {
+    static CInfoT Create(F lambda) {
+        CInfoT info = {};
+        if constexpr (CppFTraits<F>::capturing) {
+            if constexpr (requires(CInfoT x) { x.mode; }) {
+                // If we have a mode argument, then the callback is guaranteed to be called only
+                // once so we can support it by moving it and making an allocation for it.
+                std::unique_ptr<F> alloc = std::make_unique<F>(std::move(lambda));
+                info.userdata1 = reinterpret_cast<void*>(alloc.release());
+            } else {
+                // MSVC <=19.39 doesn't support static_assert(false) and this was fixed in later C++
+                // standards https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2023/p2593r1.html
+                constexpr bool kAlwaysFalse = sizeof(F) == 0;
+                static_assert(
+                    kAlwaysFalse, "capturing lambdas aren't supported for repeatable callbacks"
+                );
+            }
+        } else {
+            // Otherwise, if the lambda is not capturing, that means we can refer to it as a
+            // pointer directly.
+            info.userdata1 = reinterpret_cast<void*>(+lambda);
+        }
+        info.callback = CallbackHelper<CInfoT, F, decltype(CInfoT::callback)>::Call;
+        info.userdata2 = nullptr;
+        return info;
+    }
+
+    template <typename T>
+    requires (!CppFTraits<F>::capturing)
+    static CInfoT Create(F lambda, T userdata) {
+        CInfoT info = {};
+        info.callback = CallbackHelper<CInfoT, F, decltype(CInfoT::callback)>::template Call<T>;
+        info.userdata1 = reinterpret_cast<void*>(+lambda);
+        info.userdata2 = userdata;
+        return info;
+    }
+};
+
 }  // namespace detail
-struct DeviceDescriptor : protected detail::DeviceDescriptor {
-    inline operator const WGPUDeviceDescriptor&() const noexcept;
-
-    using detail::DeviceDescriptor::nextInChain;
-    using detail::DeviceDescriptor::label;
-    using detail::DeviceDescriptor::requiredFeatureCount;
-    using detail::DeviceDescriptor::requiredFeatures;
-    using detail::DeviceDescriptor::requiredLimits;
-    using detail::DeviceDescriptor::defaultQueue;
-
-    inline DeviceDescriptor();
-    struct Init;
-    inline DeviceDescriptor(Init&& init);
-
-    template <typename F, typename T,
-              typename Cb = DeviceLostCallback<T>,
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*>>>
-    void SetDeviceLostCallback(CallbackMode callbackMode, F callback, T userdata);
-    template <typename L,
-              typename Cb = DeviceLostCallback<>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb>>>
-    void SetDeviceLostCallback(CallbackMode callbackMode, L callback);
-
-    template <typename F, typename T,
-              typename Cb = UncapturedErrorCallback<T>,
-              typename = std::enable_if_t<std::is_convertible_v<F, Cb*>>>
-    void SetUncapturedErrorCallback(F callback, T userdata);
-    template <typename L,
-              typename Cb = UncapturedErrorCallback<>,
-              typename = std::enable_if_t<std::is_convertible_v<L, Cb>>>
-    void SetUncapturedErrorCallback(L callback);
-};
 
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic push
 // error: 'offsetof' within non-standard-layout type 'wgpu::XXX' is conditionally-supported
 #pragma GCC diagnostic ignored "-Winvalid-offsetof"
 #endif
-
-// AdapterInfo implementation
-AdapterInfo::AdapterInfo() = default;
-AdapterInfo::~AdapterInfo() {
-    FreeMembers();
-}
-
-AdapterInfo::AdapterInfo(AdapterInfo&& rhs)
-    : vendor(rhs.vendor),
-            architecture(rhs.architecture),
-            device(rhs.device),
-            description(rhs.description),
-            backendType(rhs.backendType),
-            adapterType(rhs.adapterType),
-            vendorID(rhs.vendorID),
-            deviceID(rhs.deviceID),
-            subgroupMinSize(rhs.subgroupMinSize),
-            subgroupMaxSize(rhs.subgroupMaxSize){
-    Reset(rhs);
-}
-
-AdapterInfo& AdapterInfo::operator=(AdapterInfo&& rhs) {
-    if (&rhs == this) {
-        return *this;
-    }
-    FreeMembers();
-    detail::AsNonConstReference(this->vendor) = std::move(rhs.vendor);
-    detail::AsNonConstReference(this->architecture) = std::move(rhs.architecture);
-    detail::AsNonConstReference(this->device) = std::move(rhs.device);
-    detail::AsNonConstReference(this->description) = std::move(rhs.description);
-    detail::AsNonConstReference(this->backendType) = std::move(rhs.backendType);
-    detail::AsNonConstReference(this->adapterType) = std::move(rhs.adapterType);
-    detail::AsNonConstReference(this->vendorID) = std::move(rhs.vendorID);
-    detail::AsNonConstReference(this->deviceID) = std::move(rhs.deviceID);
-    detail::AsNonConstReference(this->subgroupMinSize) = std::move(rhs.subgroupMinSize);
-    detail::AsNonConstReference(this->subgroupMaxSize) = std::move(rhs.subgroupMaxSize);
-    Reset(rhs);
-    return *this;
-}
-
-void AdapterInfo::FreeMembers() {
-    bool needsFreeing = false;    if (this->vendor.data != nullptr) { needsFreeing = true; }    if (this->architecture.data != nullptr) { needsFreeing = true; }    if (this->device.data != nullptr) { needsFreeing = true; }    if (this->description.data != nullptr) { needsFreeing = true; }if (needsFreeing) {
-        wgpuAdapterInfoFreeMembers(
-            *reinterpret_cast<WGPUAdapterInfo*>(this));
-    }
-}
-
-// static
-void AdapterInfo::Reset(AdapterInfo& value) {
-    AdapterInfo defaultValue{};
-    detail::AsNonConstReference(value.vendor) = defaultValue.vendor;
-    detail::AsNonConstReference(value.architecture) = defaultValue.architecture;
-    detail::AsNonConstReference(value.device) = defaultValue.device;
-    detail::AsNonConstReference(value.description) = defaultValue.description;
-    detail::AsNonConstReference(value.backendType) = defaultValue.backendType;
-    detail::AsNonConstReference(value.adapterType) = defaultValue.adapterType;
-    detail::AsNonConstReference(value.vendorID) = defaultValue.vendorID;
-    detail::AsNonConstReference(value.deviceID) = defaultValue.deviceID;
-    detail::AsNonConstReference(value.subgroupMinSize) = defaultValue.subgroupMinSize;
-    detail::AsNonConstReference(value.subgroupMaxSize) = defaultValue.subgroupMaxSize;
-}
-
-AdapterInfo::operator const WGPUAdapterInfo&() const noexcept {
-    return *reinterpret_cast<const WGPUAdapterInfo*>(this);
-}
-
-static_assert(sizeof(AdapterInfo) == sizeof(WGPUAdapterInfo), "sizeof mismatch for AdapterInfo");
-static_assert(alignof(AdapterInfo) == alignof(WGPUAdapterInfo), "alignof mismatch for AdapterInfo");
-static_assert(offsetof(AdapterInfo, nextInChain) == offsetof(WGPUAdapterInfo, nextInChain),
-        "offsetof mismatch for AdapterInfo::nextInChain");
-static_assert(offsetof(AdapterInfo, vendor) == offsetof(WGPUAdapterInfo, vendor),
-        "offsetof mismatch for AdapterInfo::vendor");
-static_assert(offsetof(AdapterInfo, architecture) == offsetof(WGPUAdapterInfo, architecture),
-        "offsetof mismatch for AdapterInfo::architecture");
-static_assert(offsetof(AdapterInfo, device) == offsetof(WGPUAdapterInfo, device),
-        "offsetof mismatch for AdapterInfo::device");
-static_assert(offsetof(AdapterInfo, description) == offsetof(WGPUAdapterInfo, description),
-        "offsetof mismatch for AdapterInfo::description");
-static_assert(offsetof(AdapterInfo, backendType) == offsetof(WGPUAdapterInfo, backendType),
-        "offsetof mismatch for AdapterInfo::backendType");
-static_assert(offsetof(AdapterInfo, adapterType) == offsetof(WGPUAdapterInfo, adapterType),
-        "offsetof mismatch for AdapterInfo::adapterType");
-static_assert(offsetof(AdapterInfo, vendorID) == offsetof(WGPUAdapterInfo, vendorID),
-        "offsetof mismatch for AdapterInfo::vendorID");
-static_assert(offsetof(AdapterInfo, deviceID) == offsetof(WGPUAdapterInfo, deviceID),
-        "offsetof mismatch for AdapterInfo::deviceID");
-static_assert(offsetof(AdapterInfo, subgroupMinSize) == offsetof(WGPUAdapterInfo, subgroupMinSize),
-        "offsetof mismatch for AdapterInfo::subgroupMinSize");
-static_assert(offsetof(AdapterInfo, subgroupMaxSize) == offsetof(WGPUAdapterInfo, subgroupMaxSize),
-        "offsetof mismatch for AdapterInfo::subgroupMaxSize");
+// NOLINTBEGIN(bugprone-invalid-enum-default-initialization)
 
 // BlendComponent implementation
 
@@ -2846,20 +3083,20 @@ static_assert(offsetof(CommandEncoderDescriptor, label) == offsetof(WGPUCommandE
 
 // CompatibilityModeLimits implementation
 CompatibilityModeLimits::CompatibilityModeLimits()
-  : ChainedStructOut { nullptr, SType::CompatibilityModeLimits } {}
+: ChainedStructOut { nullptr, SType::CompatibilityModeLimits } {}
 struct CompatibilityModeLimits::Init {
-    ChainedStructOut *  nextInChain;
+    ChainedStructOut *  nextInChain = nullptr;
     uint32_t maxStorageBuffersInVertexStage = kLimitU32Undefined;
     uint32_t maxStorageTexturesInVertexStage = kLimitU32Undefined;
     uint32_t maxStorageBuffersInFragmentStage = kLimitU32Undefined;
     uint32_t maxStorageTexturesInFragmentStage = kLimitU32Undefined;
 };
-CompatibilityModeLimits::CompatibilityModeLimits(CompatibilityModeLimits::Init&& init)
-  : ChainedStructOut { init.nextInChain, SType::CompatibilityModeLimits }, 
-    maxStorageBuffersInVertexStage(std::move(init.maxStorageBuffersInVertexStage)), 
-    maxStorageTexturesInVertexStage(std::move(init.maxStorageTexturesInVertexStage)), 
-    maxStorageBuffersInFragmentStage(std::move(init.maxStorageBuffersInFragmentStage)), 
-    maxStorageTexturesInFragmentStage(std::move(init.maxStorageTexturesInFragmentStage)){}
+CompatibilityModeLimits::CompatibilityModeLimits(CompatibilityModeLimits::Init&& init) :
+    ChainedStructOut { init.nextInChain, SType::CompatibilityModeLimits },
+    maxStorageBuffersInVertexStage(std::move(init.maxStorageBuffersInVertexStage)),
+    maxStorageTexturesInVertexStage(std::move(init.maxStorageTexturesInVertexStage)),
+    maxStorageBuffersInFragmentStage(std::move(init.maxStorageBuffersInFragmentStage)),
+    maxStorageTexturesInFragmentStage(std::move(init.maxStorageTexturesInFragmentStage)) {}
 
 CompatibilityModeLimits::operator const WGPUCompatibilityModeLimits&() const noexcept {
     return *reinterpret_cast<const WGPUCompatibilityModeLimits*>(this);
@@ -2893,18 +3130,18 @@ static_assert(offsetof(ConstantEntry, value) == offsetof(WGPUConstantEntry, valu
 
 // DawnCompilationMessageUtf16 implementation
 DawnCompilationMessageUtf16::DawnCompilationMessageUtf16()
-  : ChainedStruct { nullptr, SType::DawnCompilationMessageUtf16 } {}
+: ChainedStruct { nullptr, SType::DawnCompilationMessageUtf16 } {}
 struct DawnCompilationMessageUtf16::Init {
-    ChainedStruct * const nextInChain;
-    uint64_t linePos;
-    uint64_t offset;
-    uint64_t length;
+    ChainedStruct * const nextInChain = nullptr;
+    uint64_t linePos = 0;
+    uint64_t offset = 0;
+    uint64_t length = 0;
 };
-DawnCompilationMessageUtf16::DawnCompilationMessageUtf16(DawnCompilationMessageUtf16::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::DawnCompilationMessageUtf16 }, 
-    linePos(std::move(init.linePos)), 
-    offset(std::move(init.offset)), 
-    length(std::move(init.length)){}
+DawnCompilationMessageUtf16::DawnCompilationMessageUtf16(DawnCompilationMessageUtf16::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::DawnCompilationMessageUtf16 },
+    linePos(std::move(init.linePos)),
+    offset(std::move(init.offset)),
+    length(std::move(init.length)) {}
 
 DawnCompilationMessageUtf16::operator const WGPUDawnCompilationMessageUtf16&() const noexcept {
     return *reinterpret_cast<const WGPUDawnCompilationMessageUtf16*>(this);
@@ -2921,14 +3158,14 @@ static_assert(offsetof(DawnCompilationMessageUtf16, length) == offsetof(WGPUDawn
 
 // EmscriptenSurfaceSourceCanvasHTMLSelector implementation
 EmscriptenSurfaceSourceCanvasHTMLSelector::EmscriptenSurfaceSourceCanvasHTMLSelector()
-  : ChainedStruct { nullptr, SType::EmscriptenSurfaceSourceCanvasHTMLSelector } {}
+: ChainedStruct { nullptr, SType::EmscriptenSurfaceSourceCanvasHTMLSelector } {}
 struct EmscriptenSurfaceSourceCanvasHTMLSelector::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     StringView selector = {};
 };
-EmscriptenSurfaceSourceCanvasHTMLSelector::EmscriptenSurfaceSourceCanvasHTMLSelector(EmscriptenSurfaceSourceCanvasHTMLSelector::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::EmscriptenSurfaceSourceCanvasHTMLSelector }, 
-    selector(std::move(init.selector)){}
+EmscriptenSurfaceSourceCanvasHTMLSelector::EmscriptenSurfaceSourceCanvasHTMLSelector(EmscriptenSurfaceSourceCanvasHTMLSelector::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::EmscriptenSurfaceSourceCanvasHTMLSelector },
+    selector(std::move(init.selector)) {}
 
 EmscriptenSurfaceSourceCanvasHTMLSelector::operator const WGPUEmscriptenSurfaceSourceCanvasHTMLSelector&() const noexcept {
     return *reinterpret_cast<const WGPUEmscriptenSurfaceSourceCanvasHTMLSelector*>(this);
@@ -2956,14 +3193,14 @@ static_assert(offsetof(Extent3D, depthOrArrayLayers) == offsetof(WGPUExtent3D, d
 
 // ExternalTextureBindingEntry implementation
 ExternalTextureBindingEntry::ExternalTextureBindingEntry()
-  : ChainedStruct { nullptr, SType::ExternalTextureBindingEntry } {}
+: ChainedStruct { nullptr, SType::ExternalTextureBindingEntry } {}
 struct ExternalTextureBindingEntry::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     ExternalTexture externalTexture = nullptr;
 };
-ExternalTextureBindingEntry::ExternalTextureBindingEntry(ExternalTextureBindingEntry::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::ExternalTextureBindingEntry }, 
-    externalTexture(std::move(init.externalTexture)){}
+ExternalTextureBindingEntry::ExternalTextureBindingEntry(ExternalTextureBindingEntry::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::ExternalTextureBindingEntry },
+    externalTexture(std::move(init.externalTexture)) {}
 
 ExternalTextureBindingEntry::operator const WGPUExternalTextureBindingEntry&() const noexcept {
     return *reinterpret_cast<const WGPUExternalTextureBindingEntry*>(this);
@@ -2976,12 +3213,12 @@ static_assert(offsetof(ExternalTextureBindingEntry, externalTexture) == offsetof
 
 // ExternalTextureBindingLayout implementation
 ExternalTextureBindingLayout::ExternalTextureBindingLayout()
-  : ChainedStruct { nullptr, SType::ExternalTextureBindingLayout } {}
+: ChainedStruct { nullptr, SType::ExternalTextureBindingLayout } {}
 struct ExternalTextureBindingLayout::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
 };
-ExternalTextureBindingLayout::ExternalTextureBindingLayout(ExternalTextureBindingLayout::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::ExternalTextureBindingLayout }{}
+ExternalTextureBindingLayout::ExternalTextureBindingLayout(ExternalTextureBindingLayout::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::ExternalTextureBindingLayout } {}
 
 ExternalTextureBindingLayout::operator const WGPUExternalTextureBindingLayout&() const noexcept {
     return *reinterpret_cast<const WGPUExternalTextureBindingLayout*>(this);
@@ -3213,14 +3450,14 @@ static_assert(offsetof(RenderPassDepthStencilAttachment, stencilReadOnly) == off
 
 // RenderPassMaxDrawCount implementation
 RenderPassMaxDrawCount::RenderPassMaxDrawCount()
-  : ChainedStruct { nullptr, SType::RenderPassMaxDrawCount } {}
+: ChainedStruct { nullptr, SType::RenderPassMaxDrawCount } {}
 struct RenderPassMaxDrawCount::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     uint64_t maxDrawCount = 50000000;
 };
-RenderPassMaxDrawCount::RenderPassMaxDrawCount(RenderPassMaxDrawCount::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::RenderPassMaxDrawCount }, 
-    maxDrawCount(std::move(init.maxDrawCount)){}
+RenderPassMaxDrawCount::RenderPassMaxDrawCount(RenderPassMaxDrawCount::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::RenderPassMaxDrawCount },
+    maxDrawCount(std::move(init.maxDrawCount)) {}
 
 RenderPassMaxDrawCount::operator const WGPURenderPassMaxDrawCount&() const noexcept {
     return *reinterpret_cast<const WGPURenderPassMaxDrawCount*>(this);
@@ -3233,14 +3470,14 @@ static_assert(offsetof(RenderPassMaxDrawCount, maxDrawCount) == offsetof(WGPURen
 
 // RequestAdapterWebXROptions implementation
 RequestAdapterWebXROptions::RequestAdapterWebXROptions()
-  : ChainedStruct { nullptr, SType::RequestAdapterWebXROptions } {}
+: ChainedStruct { nullptr, SType::RequestAdapterWebXROptions } {}
 struct RequestAdapterWebXROptions::Init {
-    ChainedStruct * const nextInChain;
-    Bool xrCompatible;
+    ChainedStruct * const nextInChain = nullptr;
+    Bool xrCompatible = false;
 };
-RequestAdapterWebXROptions::RequestAdapterWebXROptions(RequestAdapterWebXROptions::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::RequestAdapterWebXROptions }, 
-    xrCompatible(std::move(init.xrCompatible)){}
+RequestAdapterWebXROptions::RequestAdapterWebXROptions(RequestAdapterWebXROptions::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::RequestAdapterWebXROptions },
+    xrCompatible(std::move(init.xrCompatible)) {}
 
 RequestAdapterWebXROptions::operator const WGPURequestAdapterWebXROptions&() const noexcept {
     return *reinterpret_cast<const WGPURequestAdapterWebXROptions*>(this);
@@ -3299,16 +3536,16 @@ static_assert(offsetof(SamplerDescriptor, maxAnisotropy) == offsetof(WGPUSampler
 
 // ShaderSourceSPIRV implementation
 ShaderSourceSPIRV::ShaderSourceSPIRV()
-  : ChainedStruct { nullptr, SType::ShaderSourceSPIRV } {}
+: ChainedStruct { nullptr, SType::ShaderSourceSPIRV } {}
 struct ShaderSourceSPIRV::Init {
-    ChainedStruct * const nextInChain;
-    uint32_t codeSize;
+    ChainedStruct * const nextInChain = nullptr;
+    uint32_t codeSize = 0;
     uint32_t const * code = nullptr;
 };
-ShaderSourceSPIRV::ShaderSourceSPIRV(ShaderSourceSPIRV::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::ShaderSourceSPIRV }, 
-    codeSize(std::move(init.codeSize)), 
-    code(std::move(init.code)){}
+ShaderSourceSPIRV::ShaderSourceSPIRV(ShaderSourceSPIRV::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::ShaderSourceSPIRV },
+    codeSize(std::move(init.codeSize)),
+    code(std::move(init.code)) {}
 
 ShaderSourceSPIRV::operator const WGPUShaderSourceSPIRV&() const noexcept {
     return *reinterpret_cast<const WGPUShaderSourceSPIRV*>(this);
@@ -3323,14 +3560,14 @@ static_assert(offsetof(ShaderSourceSPIRV, code) == offsetof(WGPUShaderSourceSPIR
 
 // ShaderSourceWGSL implementation
 ShaderSourceWGSL::ShaderSourceWGSL()
-  : ChainedStruct { nullptr, SType::ShaderSourceWGSL } {}
+: ChainedStruct { nullptr, SType::ShaderSourceWGSL } {}
 struct ShaderSourceWGSL::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     StringView code = {};
 };
-ShaderSourceWGSL::ShaderSourceWGSL(ShaderSourceWGSL::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::ShaderSourceWGSL }, 
-    code(std::move(init.code)){}
+ShaderSourceWGSL::ShaderSourceWGSL(ShaderSourceWGSL::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::ShaderSourceWGSL },
+    code(std::move(init.code)) {}
 
 ShaderSourceWGSL::operator const WGPUShaderSourceWGSL&() const noexcept {
     return *reinterpret_cast<const WGPUShaderSourceWGSL*>(this);
@@ -3374,6 +3611,29 @@ static_assert(offsetof(StorageTextureBindingLayout, format) == offsetof(WGPUStor
         "offsetof mismatch for StorageTextureBindingLayout::format");
 static_assert(offsetof(StorageTextureBindingLayout, viewDimension) == offsetof(WGPUStorageTextureBindingLayout, viewDimension),
         "offsetof mismatch for StorageTextureBindingLayout::viewDimension");
+
+// SubgroupMatrixConfig implementation
+
+SubgroupMatrixConfig::operator const WGPUSubgroupMatrixConfig&() const noexcept {
+    return *reinterpret_cast<const WGPUSubgroupMatrixConfig*>(this);
+}
+
+static_assert(sizeof(SubgroupMatrixConfig) == sizeof(WGPUSubgroupMatrixConfig), "sizeof mismatch for SubgroupMatrixConfig");
+static_assert(alignof(SubgroupMatrixConfig) == alignof(WGPUSubgroupMatrixConfig), "alignof mismatch for SubgroupMatrixConfig");
+static_assert(offsetof(SubgroupMatrixConfig, componentType) == offsetof(WGPUSubgroupMatrixConfig, componentType),
+        "offsetof mismatch for SubgroupMatrixConfig::componentType");
+static_assert(offsetof(SubgroupMatrixConfig, resultComponentType) == offsetof(WGPUSubgroupMatrixConfig, resultComponentType),
+        "offsetof mismatch for SubgroupMatrixConfig::resultComponentType");
+static_assert(offsetof(SubgroupMatrixConfig, M) == offsetof(WGPUSubgroupMatrixConfig, M),
+        "offsetof mismatch for SubgroupMatrixConfig::M");
+static_assert(offsetof(SubgroupMatrixConfig, N) == offsetof(WGPUSubgroupMatrixConfig, N),
+        "offsetof mismatch for SubgroupMatrixConfig::N");
+static_assert(offsetof(SubgroupMatrixConfig, K) == offsetof(WGPUSubgroupMatrixConfig, K),
+        "offsetof mismatch for SubgroupMatrixConfig::K");
+static_assert(offsetof(SubgroupMatrixConfig, minSubgroupSize) == offsetof(WGPUSubgroupMatrixConfig, minSubgroupSize),
+        "offsetof mismatch for SubgroupMatrixConfig::minSubgroupSize");
+static_assert(offsetof(SubgroupMatrixConfig, maxSubgroupSize) == offsetof(WGPUSubgroupMatrixConfig, maxSubgroupSize),
+        "offsetof mismatch for SubgroupMatrixConfig::maxSubgroupSize");
 
 // SupportedFeatures implementation
 SupportedFeatures::SupportedFeatures() = default;
@@ -3596,16 +3856,16 @@ static_assert(offsetof(SurfaceCapabilities, alphaModes) == offsetof(WGPUSurfaceC
 
 // SurfaceColorManagement implementation
 SurfaceColorManagement::SurfaceColorManagement()
-  : ChainedStruct { nullptr, SType::SurfaceColorManagement } {}
+: ChainedStruct { nullptr, SType::SurfaceColorManagement } {}
 struct SurfaceColorManagement::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     PredefinedColorSpace colorSpace = {};
     ToneMappingMode toneMappingMode = {};
 };
-SurfaceColorManagement::SurfaceColorManagement(SurfaceColorManagement::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::SurfaceColorManagement }, 
-    colorSpace(std::move(init.colorSpace)), 
-    toneMappingMode(std::move(init.toneMappingMode)){}
+SurfaceColorManagement::SurfaceColorManagement(SurfaceColorManagement::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::SurfaceColorManagement },
+    colorSpace(std::move(init.colorSpace)),
+    toneMappingMode(std::move(init.toneMappingMode)) {}
 
 SurfaceColorManagement::operator const WGPUSurfaceColorManagement&() const noexcept {
     return *reinterpret_cast<const WGPUSurfaceColorManagement*>(this);
@@ -3696,14 +3956,14 @@ static_assert(offsetof(TextureBindingLayout, multisampled) == offsetof(WGPUTextu
 
 // TextureBindingViewDimension implementation
 TextureBindingViewDimension::TextureBindingViewDimension()
-  : ChainedStruct { nullptr, SType::TextureBindingViewDimension } {}
+: ChainedStruct { nullptr, SType::TextureBindingViewDimension } {}
 struct TextureBindingViewDimension::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     TextureViewDimension textureBindingViewDimension = TextureViewDimension::Undefined;
 };
-TextureBindingViewDimension::TextureBindingViewDimension(TextureBindingViewDimension::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::TextureBindingViewDimension }, 
-    textureBindingViewDimension(std::move(init.textureBindingViewDimension)){}
+TextureBindingViewDimension::TextureBindingViewDimension(TextureBindingViewDimension::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::TextureBindingViewDimension },
+    textureBindingViewDimension(std::move(init.textureBindingViewDimension)) {}
 
 TextureBindingViewDimension::operator const WGPUTextureBindingViewDimension&() const noexcept {
     return *reinterpret_cast<const WGPUTextureBindingViewDimension*>(this);
@@ -3747,6 +4007,64 @@ static_assert(offsetof(VertexAttribute, offset) == offsetof(WGPUVertexAttribute,
         "offsetof mismatch for VertexAttribute::offset");
 static_assert(offsetof(VertexAttribute, shaderLocation) == offsetof(WGPUVertexAttribute, shaderLocation),
         "offsetof mismatch for VertexAttribute::shaderLocation");
+
+// AdapterPropertiesSubgroupMatrixConfigs implementation
+AdapterPropertiesSubgroupMatrixConfigs::AdapterPropertiesSubgroupMatrixConfigs()
+: ChainedStructOut { nullptr, SType::AdapterPropertiesSubgroupMatrixConfigs } {}
+struct AdapterPropertiesSubgroupMatrixConfigs::Init {
+    ChainedStructOut *  nextInChain = nullptr;
+    size_t const configCount = 0;
+    SubgroupMatrixConfig const * const configs = nullptr;
+};
+AdapterPropertiesSubgroupMatrixConfigs::AdapterPropertiesSubgroupMatrixConfigs(AdapterPropertiesSubgroupMatrixConfigs::Init&& init) :
+    ChainedStructOut { init.nextInChain, SType::AdapterPropertiesSubgroupMatrixConfigs },
+    configCount(std::move(init.configCount)),
+    configs(std::move(init.configs)) {}
+AdapterPropertiesSubgroupMatrixConfigs::~AdapterPropertiesSubgroupMatrixConfigs() {
+    FreeMembers();
+}
+
+AdapterPropertiesSubgroupMatrixConfigs::AdapterPropertiesSubgroupMatrixConfigs(AdapterPropertiesSubgroupMatrixConfigs&& rhs)
+    : configCount(rhs.configCount),
+            configs(rhs.configs){
+    Reset(rhs);
+}
+
+AdapterPropertiesSubgroupMatrixConfigs& AdapterPropertiesSubgroupMatrixConfigs::operator=(AdapterPropertiesSubgroupMatrixConfigs&& rhs) {
+    if (&rhs == this) {
+        return *this;
+    }
+    FreeMembers();
+    detail::AsNonConstReference(this->configCount) = std::move(rhs.configCount);
+    detail::AsNonConstReference(this->configs) = std::move(rhs.configs);
+    Reset(rhs);
+    return *this;
+}
+
+void AdapterPropertiesSubgroupMatrixConfigs::FreeMembers() {
+    bool needsFreeing = false;    if (this->configs != nullptr) { needsFreeing = true; }if (needsFreeing) {
+        wgpuAdapterPropertiesSubgroupMatrixConfigsFreeMembers(
+            *reinterpret_cast<WGPUAdapterPropertiesSubgroupMatrixConfigs*>(this));
+    }
+}
+
+// static
+void AdapterPropertiesSubgroupMatrixConfigs::Reset(AdapterPropertiesSubgroupMatrixConfigs& value) {
+    AdapterPropertiesSubgroupMatrixConfigs defaultValue{};
+    detail::AsNonConstReference(value.configCount) = defaultValue.configCount;
+    detail::AsNonConstReference(value.configs) = defaultValue.configs;
+}
+
+AdapterPropertiesSubgroupMatrixConfigs::operator const WGPUAdapterPropertiesSubgroupMatrixConfigs&() const noexcept {
+    return *reinterpret_cast<const WGPUAdapterPropertiesSubgroupMatrixConfigs*>(this);
+}
+
+static_assert(sizeof(AdapterPropertiesSubgroupMatrixConfigs) == sizeof(WGPUAdapterPropertiesSubgroupMatrixConfigs), "sizeof mismatch for AdapterPropertiesSubgroupMatrixConfigs");
+static_assert(alignof(AdapterPropertiesSubgroupMatrixConfigs) == alignof(WGPUAdapterPropertiesSubgroupMatrixConfigs), "alignof mismatch for AdapterPropertiesSubgroupMatrixConfigs");
+static_assert(offsetof(AdapterPropertiesSubgroupMatrixConfigs, configCount) == offsetof(WGPUAdapterPropertiesSubgroupMatrixConfigs, configCount),
+        "offsetof mismatch for AdapterPropertiesSubgroupMatrixConfigs::configCount");
+static_assert(offsetof(AdapterPropertiesSubgroupMatrixConfigs, configs) == offsetof(WGPUAdapterPropertiesSubgroupMatrixConfigs, configs),
+        "offsetof mismatch for AdapterPropertiesSubgroupMatrixConfigs::configs");
 
 // BindGroupEntry implementation
 
@@ -4104,14 +4422,14 @@ static_assert(offsetof(TexelCopyTextureInfo, aspect) == offsetof(WGPUTexelCopyTe
 
 // TextureComponentSwizzleDescriptor implementation
 TextureComponentSwizzleDescriptor::TextureComponentSwizzleDescriptor()
-  : ChainedStruct { nullptr, SType::TextureComponentSwizzleDescriptor } {}
+: ChainedStruct { nullptr, SType::TextureComponentSwizzleDescriptor } {}
 struct TextureComponentSwizzleDescriptor::Init {
-    ChainedStruct * const nextInChain;
+    ChainedStruct * const nextInChain = nullptr;
     TextureComponentSwizzle swizzle = {};
 };
-TextureComponentSwizzleDescriptor::TextureComponentSwizzleDescriptor(TextureComponentSwizzleDescriptor::Init&& init)
-  : ChainedStruct { init.nextInChain, SType::TextureComponentSwizzleDescriptor }, 
-    swizzle(std::move(init.swizzle)){}
+TextureComponentSwizzleDescriptor::TextureComponentSwizzleDescriptor(TextureComponentSwizzleDescriptor::Init&& init) :
+    ChainedStruct { init.nextInChain, SType::TextureComponentSwizzleDescriptor },
+    swizzle(std::move(init.swizzle)) {}
 
 TextureComponentSwizzleDescriptor::operator const WGPUTextureComponentSwizzleDescriptor&() const noexcept {
     return *reinterpret_cast<const WGPUTextureComponentSwizzleDescriptor*>(this);
@@ -4169,6 +4487,96 @@ static_assert(offsetof(VertexBufferLayout, attributeCount) == offsetof(WGPUVerte
         "offsetof mismatch for VertexBufferLayout::attributeCount");
 static_assert(offsetof(VertexBufferLayout, attributes) == offsetof(WGPUVertexBufferLayout, attributes),
         "offsetof mismatch for VertexBufferLayout::attributes");
+
+// AdapterInfo implementation
+AdapterInfo::AdapterInfo() = default;
+AdapterInfo::~AdapterInfo() {
+    FreeMembers();
+}
+
+AdapterInfo::AdapterInfo(AdapterInfo&& rhs)
+    : vendor(rhs.vendor),
+            architecture(rhs.architecture),
+            device(rhs.device),
+            description(rhs.description),
+            backendType(rhs.backendType),
+            adapterType(rhs.adapterType),
+            vendorID(rhs.vendorID),
+            deviceID(rhs.deviceID),
+            subgroupMinSize(rhs.subgroupMinSize),
+            subgroupMaxSize(rhs.subgroupMaxSize){
+    Reset(rhs);
+}
+
+AdapterInfo& AdapterInfo::operator=(AdapterInfo&& rhs) {
+    if (&rhs == this) {
+        return *this;
+    }
+    FreeMembers();
+    detail::AsNonConstReference(this->vendor) = std::move(rhs.vendor);
+    detail::AsNonConstReference(this->architecture) = std::move(rhs.architecture);
+    detail::AsNonConstReference(this->device) = std::move(rhs.device);
+    detail::AsNonConstReference(this->description) = std::move(rhs.description);
+    detail::AsNonConstReference(this->backendType) = std::move(rhs.backendType);
+    detail::AsNonConstReference(this->adapterType) = std::move(rhs.adapterType);
+    detail::AsNonConstReference(this->vendorID) = std::move(rhs.vendorID);
+    detail::AsNonConstReference(this->deviceID) = std::move(rhs.deviceID);
+    detail::AsNonConstReference(this->subgroupMinSize) = std::move(rhs.subgroupMinSize);
+    detail::AsNonConstReference(this->subgroupMaxSize) = std::move(rhs.subgroupMaxSize);
+    Reset(rhs);
+    return *this;
+}
+
+void AdapterInfo::FreeMembers() {
+    bool needsFreeing = false;    if (this->vendor.data != nullptr) { needsFreeing = true; }    if (this->architecture.data != nullptr) { needsFreeing = true; }    if (this->device.data != nullptr) { needsFreeing = true; }    if (this->description.data != nullptr) { needsFreeing = true; }if (needsFreeing) {
+        wgpuAdapterInfoFreeMembers(
+            *reinterpret_cast<WGPUAdapterInfo*>(this));
+    }
+}
+
+// static
+void AdapterInfo::Reset(AdapterInfo& value) {
+    AdapterInfo defaultValue{};
+    detail::AsNonConstReference(value.vendor) = defaultValue.vendor;
+    detail::AsNonConstReference(value.architecture) = defaultValue.architecture;
+    detail::AsNonConstReference(value.device) = defaultValue.device;
+    detail::AsNonConstReference(value.description) = defaultValue.description;
+    detail::AsNonConstReference(value.backendType) = defaultValue.backendType;
+    detail::AsNonConstReference(value.adapterType) = defaultValue.adapterType;
+    detail::AsNonConstReference(value.vendorID) = defaultValue.vendorID;
+    detail::AsNonConstReference(value.deviceID) = defaultValue.deviceID;
+    detail::AsNonConstReference(value.subgroupMinSize) = defaultValue.subgroupMinSize;
+    detail::AsNonConstReference(value.subgroupMaxSize) = defaultValue.subgroupMaxSize;
+}
+
+AdapterInfo::operator const WGPUAdapterInfo&() const noexcept {
+    return *reinterpret_cast<const WGPUAdapterInfo*>(this);
+}
+
+static_assert(sizeof(AdapterInfo) == sizeof(WGPUAdapterInfo), "sizeof mismatch for AdapterInfo");
+static_assert(alignof(AdapterInfo) == alignof(WGPUAdapterInfo), "alignof mismatch for AdapterInfo");
+static_assert(offsetof(AdapterInfo, nextInChain) == offsetof(WGPUAdapterInfo, nextInChain),
+        "offsetof mismatch for AdapterInfo::nextInChain");
+static_assert(offsetof(AdapterInfo, vendor) == offsetof(WGPUAdapterInfo, vendor),
+        "offsetof mismatch for AdapterInfo::vendor");
+static_assert(offsetof(AdapterInfo, architecture) == offsetof(WGPUAdapterInfo, architecture),
+        "offsetof mismatch for AdapterInfo::architecture");
+static_assert(offsetof(AdapterInfo, device) == offsetof(WGPUAdapterInfo, device),
+        "offsetof mismatch for AdapterInfo::device");
+static_assert(offsetof(AdapterInfo, description) == offsetof(WGPUAdapterInfo, description),
+        "offsetof mismatch for AdapterInfo::description");
+static_assert(offsetof(AdapterInfo, backendType) == offsetof(WGPUAdapterInfo, backendType),
+        "offsetof mismatch for AdapterInfo::backendType");
+static_assert(offsetof(AdapterInfo, adapterType) == offsetof(WGPUAdapterInfo, adapterType),
+        "offsetof mismatch for AdapterInfo::adapterType");
+static_assert(offsetof(AdapterInfo, vendorID) == offsetof(WGPUAdapterInfo, vendorID),
+        "offsetof mismatch for AdapterInfo::vendorID");
+static_assert(offsetof(AdapterInfo, deviceID) == offsetof(WGPUAdapterInfo, deviceID),
+        "offsetof mismatch for AdapterInfo::deviceID");
+static_assert(offsetof(AdapterInfo, subgroupMinSize) == offsetof(WGPUAdapterInfo, subgroupMinSize),
+        "offsetof mismatch for AdapterInfo::subgroupMinSize");
+static_assert(offsetof(AdapterInfo, subgroupMaxSize) == offsetof(WGPUAdapterInfo, subgroupMaxSize),
+        "offsetof mismatch for AdapterInfo::subgroupMaxSize");
 
 // BindGroupDescriptor implementation
 
@@ -4254,6 +4662,73 @@ static_assert(offsetof(ComputePipelineDescriptor, layout) == offsetof(WGPUComput
         "offsetof mismatch for ComputePipelineDescriptor::layout");
 static_assert(offsetof(ComputePipelineDescriptor, compute) == offsetof(WGPUComputePipelineDescriptor, compute),
         "offsetof mismatch for ComputePipelineDescriptor::compute");
+
+// DeviceDescriptor implementation
+DeviceDescriptor::DeviceDescriptor() = default;
+struct DeviceDescriptor::Init {
+    ChainedStruct * const nextInChain = nullptr;
+    StringView label = {};
+    size_t requiredFeatureCount = 0;
+    FeatureName const * requiredFeatures = nullptr;
+    Limits const * requiredLimits = nullptr;
+    QueueDescriptor defaultQueue = {};
+};
+DeviceDescriptor::DeviceDescriptor(DeviceDescriptor::Init&& init) :
+    detail::DeviceDescriptor {
+        init.nextInChain,
+        std::move(init.label),
+        std::move(init.requiredFeatureCount),
+        std::move(init.requiredFeatures),
+        std::move(init.requiredLimits),
+        std::move(init.defaultQueue),
+    } {}
+template <typename F, typename T>
+void DeviceDescriptor::SetDeviceLostCallback(CallbackMode callbackMode, F callback, T userdata) {
+    static_assert(offsetof(DeviceDescriptor, deviceLostCallbackInfo) == offsetof(WGPUDeviceDescriptor, deviceLostCallbackInfo),
+                  "offsetof mismatch for DeviceDescriptor::deviceLostCallbackInfo");
+
+    assert(deviceLostCallbackInfo.callback == nullptr);
+    deviceLostCallbackInfo = detail::CallbackInfoHelper<WGPUDeviceLostCallbackInfo, F>::Create(std::move(callback), userdata);
+    deviceLostCallbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
+}
+template <typename F>
+void DeviceDescriptor::SetDeviceLostCallback(CallbackMode callbackMode, F callback) {
+    assert(deviceLostCallbackInfo.callback == nullptr);
+    deviceLostCallbackInfo = detail::CallbackInfoHelper<WGPUDeviceLostCallbackInfo, F>::Create(std::move(callback));
+    deviceLostCallbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
+}
+template <typename F, typename T>
+void DeviceDescriptor::SetUncapturedErrorCallback(F callback, T userdata) {
+    static_assert(offsetof(DeviceDescriptor, uncapturedErrorCallbackInfo) == offsetof(WGPUDeviceDescriptor, uncapturedErrorCallbackInfo),
+                  "offsetof mismatch for DeviceDescriptor::uncapturedErrorCallbackInfo");
+
+    assert(uncapturedErrorCallbackInfo.callback == nullptr);
+    uncapturedErrorCallbackInfo = detail::CallbackInfoHelper<WGPUUncapturedErrorCallbackInfo, F>::Create(std::move(callback), userdata);
+}
+template <typename F>
+void DeviceDescriptor::SetUncapturedErrorCallback(F callback) {
+    assert(uncapturedErrorCallbackInfo.callback == nullptr);
+    uncapturedErrorCallbackInfo = detail::CallbackInfoHelper<WGPUUncapturedErrorCallbackInfo, F>::Create(std::move(callback));
+}
+
+DeviceDescriptor::operator const WGPUDeviceDescriptor&() const noexcept {
+    return *reinterpret_cast<const WGPUDeviceDescriptor*>(this);
+}
+
+static_assert(sizeof(DeviceDescriptor) == sizeof(WGPUDeviceDescriptor), "sizeof mismatch for DeviceDescriptor");
+static_assert(alignof(DeviceDescriptor) == alignof(WGPUDeviceDescriptor), "alignof mismatch for DeviceDescriptor");
+static_assert(offsetof(DeviceDescriptor, nextInChain) == offsetof(WGPUDeviceDescriptor, nextInChain),
+        "offsetof mismatch for DeviceDescriptor::nextInChain");
+static_assert(offsetof(DeviceDescriptor, label) == offsetof(WGPUDeviceDescriptor, label),
+        "offsetof mismatch for DeviceDescriptor::label");
+static_assert(offsetof(DeviceDescriptor, requiredFeatureCount) == offsetof(WGPUDeviceDescriptor, requiredFeatureCount),
+        "offsetof mismatch for DeviceDescriptor::requiredFeatureCount");
+static_assert(offsetof(DeviceDescriptor, requiredFeatures) == offsetof(WGPUDeviceDescriptor, requiredFeatures),
+        "offsetof mismatch for DeviceDescriptor::requiredFeatures");
+static_assert(offsetof(DeviceDescriptor, requiredLimits) == offsetof(WGPUDeviceDescriptor, requiredLimits),
+        "offsetof mismatch for DeviceDescriptor::requiredLimits");
+static_assert(offsetof(DeviceDescriptor, defaultQueue) == offsetof(WGPUDeviceDescriptor, defaultQueue),
+        "offsetof mismatch for DeviceDescriptor::defaultQueue");
 
 // RenderPassDescriptor implementation
 
@@ -4378,129 +4853,7 @@ static_assert(offsetof(RenderPipelineDescriptor, multisample) == offsetof(WGPURe
 static_assert(offsetof(RenderPipelineDescriptor, fragment) == offsetof(WGPURenderPipelineDescriptor, fragment),
         "offsetof mismatch for RenderPipelineDescriptor::fragment");
 
-// DeviceDescriptor implementation
-
-DeviceDescriptor::operator const WGPUDeviceDescriptor&() const noexcept {
-    return *reinterpret_cast<const WGPUDeviceDescriptor*>(this);
-}
-
-DeviceDescriptor::DeviceDescriptor() : detail::DeviceDescriptor {} {
-    static_assert(offsetof(DeviceDescriptor, nextInChain) == offsetof(WGPUDeviceDescriptor, nextInChain),
-                "offsetof mismatch for DeviceDescriptor::nextInChain");
-    static_assert(offsetof(DeviceDescriptor, label) == offsetof(WGPUDeviceDescriptor, label),
-            "offsetof mismatch for DeviceDescriptor::label");
-    static_assert(offsetof(DeviceDescriptor, requiredFeatureCount) == offsetof(WGPUDeviceDescriptor, requiredFeatureCount),
-            "offsetof mismatch for DeviceDescriptor::requiredFeatureCount");
-    static_assert(offsetof(DeviceDescriptor, requiredFeatures) == offsetof(WGPUDeviceDescriptor, requiredFeatures),
-            "offsetof mismatch for DeviceDescriptor::requiredFeatures");
-    static_assert(offsetof(DeviceDescriptor, requiredLimits) == offsetof(WGPUDeviceDescriptor, requiredLimits),
-            "offsetof mismatch for DeviceDescriptor::requiredLimits");
-    static_assert(offsetof(DeviceDescriptor, defaultQueue) == offsetof(WGPUDeviceDescriptor, defaultQueue),
-            "offsetof mismatch for DeviceDescriptor::defaultQueue");
-    static_assert(offsetof(DeviceDescriptor, deviceLostCallbackInfo) == offsetof(WGPUDeviceDescriptor, deviceLostCallbackInfo),
-            "offsetof mismatch for DeviceDescriptor::deviceLostCallbackInfo");
-    static_assert(offsetof(DeviceDescriptor, uncapturedErrorCallbackInfo) == offsetof(WGPUDeviceDescriptor, uncapturedErrorCallbackInfo),
-            "offsetof mismatch for DeviceDescriptor::uncapturedErrorCallbackInfo");
-}
-
-struct DeviceDescriptor::Init {
-    ChainedStruct const * nextInChain;
-    StringView label = {};
-    size_t requiredFeatureCount = 0;
-    FeatureName const * requiredFeatures = nullptr;
-    Limits const * requiredLimits = nullptr;
-    QueueDescriptor defaultQueue = {};
-};
-
-DeviceDescriptor::DeviceDescriptor(DeviceDescriptor::Init&& init) : detail::DeviceDescriptor {
-    init.nextInChain, 
-    std::move(init.label), 
-    std::move(init.requiredFeatureCount), 
-    std::move(init.requiredFeatures), 
-    std::move(init.requiredLimits), 
-    std::move(init.defaultQueue)} {}
-
-static_assert(sizeof(DeviceDescriptor) == sizeof(WGPUDeviceDescriptor), "sizeof mismatch for DeviceDescriptor");
-static_assert(alignof(DeviceDescriptor) == alignof(WGPUDeviceDescriptor), "alignof mismatch for DeviceDescriptor");
-
-template <typename F, typename T, typename Cb, typename>
-void DeviceDescriptor::SetDeviceLostCallback(CallbackMode callbackMode, F callback, T userdata) {
-    assert(deviceLostCallbackInfo.callback == nullptr);
-
-    deviceLostCallbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    deviceLostCallbackInfo.callback = [](WGPUDevice const * device, WGPUDeviceLostReason reason, WGPUStringView message, void* callback_param, void* userdata_param) {
-        auto cb = reinterpret_cast<Cb*>(callback_param);
-        // We manually acquire and release the device to avoid changing any ref counts.
-        auto apiDevice = Device::Acquire(*device);
-        (*cb)(apiDevice, static_cast<DeviceLostReason>(reason), message, static_cast<T>(userdata_param));
-        apiDevice.MoveToCHandle();
-    };
-    deviceLostCallbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    deviceLostCallbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
-}
-
-template <typename L, typename Cb, typename>
-void DeviceDescriptor::SetDeviceLostCallback(CallbackMode callbackMode, L callback) {
-    assert(deviceLostCallbackInfo.callback == nullptr);
-    using F = DeviceLostCallback<void>;
-
-    deviceLostCallbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        deviceLostCallbackInfo.callback = [](WGPUDevice const * device, WGPUDeviceLostReason reason, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            // We manually acquire and release the device to avoid changing any ref counts.
-            auto apiDevice = Device::Acquire(*device);
-            (*cb)(apiDevice, static_cast<DeviceLostReason>(reason), message);
-            apiDevice.MoveToCHandle();
-        };
-        deviceLostCallbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        deviceLostCallbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        deviceLostCallbackInfo.callback = [](WGPUDevice const * device, WGPUDeviceLostReason reason, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            // We manually acquire and release the device to avoid changing any ref counts.
-            auto apiDevice = Device::Acquire(*device);
-            (*the_lambda)(apiDevice, static_cast<DeviceLostReason>(reason), message);
-            apiDevice.MoveToCHandle();
-        };
-        deviceLostCallbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        deviceLostCallbackInfo.userdata2 = nullptr;
-    }
-}
-
-template <typename F, typename T, typename Cb, typename>
-void DeviceDescriptor::SetUncapturedErrorCallback(F callback, T userdata) {
-    assert(uncapturedErrorCallbackInfo.callback == nullptr);
-
-    uncapturedErrorCallbackInfo.callback = [](WGPUDevice const * device, WGPUErrorType type, WGPUStringView message, void* callback_param, void* userdata_param) {
-        auto cb = reinterpret_cast<Cb*>(callback_param);
-        // We manually acquire and release the device to avoid changing any ref counts.
-        auto apiDevice = Device::Acquire(*device);
-        (*cb)(apiDevice, static_cast<ErrorType>(type), message, static_cast<T>(userdata_param));
-        apiDevice.MoveToCHandle();
-    };
-    uncapturedErrorCallbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    uncapturedErrorCallbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
-}
-
-template <typename L, typename Cb, typename>
-void DeviceDescriptor::SetUncapturedErrorCallback(L callback) {
-    assert(uncapturedErrorCallbackInfo.callback == nullptr);
-    using F = UncapturedErrorCallback<void>;
-    static_assert(std::is_convertible_v<L, F*>, "Uncaptured error callback cannot be a binding lambda");
-
-    uncapturedErrorCallbackInfo.callback = [](WGPUDevice const * device, WGPUErrorType type, WGPUStringView message, void* callback_param, void*) {
-        auto cb = reinterpret_cast<F*>(callback_param);
-        // We manually acquire and release the device to avoid changing any ref counts.
-        auto apiDevice = Device::Acquire(*device);
-        (*cb)(apiDevice, static_cast<ErrorType>(type), message);
-        apiDevice.MoveToCHandle();
-    };
-    uncapturedErrorCallbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    uncapturedErrorCallbackInfo.userdata2 = nullptr;
-}
-
+// NOLINTEND(bugprone-invalid-enum-default-initialization)
 #if defined(__GNUC__) || defined(__clang__)
 #pragma GCC diagnostic pop
 #endif
@@ -4511,12 +4864,12 @@ void Adapter::GetFeatures(SupportedFeatures * features) const {
     *features = SupportedFeatures();
     wgpuAdapterGetFeatures(Get(), reinterpret_cast<WGPUSupportedFeatures *>(features));
 }
-ConvertibleStatus Adapter::GetInfo(AdapterInfo * info) const {
+Status Adapter::GetInfo(AdapterInfo * info) const {
     *info = AdapterInfo();
     auto result = wgpuAdapterGetInfo(Get(), reinterpret_cast<WGPUAdapterInfo *>(info));
     return static_cast<Status>(result);
 }
-ConvertibleStatus Adapter::GetLimits(Limits * limits) const {
+Status Adapter::GetLimits(Limits * limits) const {
     auto result = wgpuAdapterGetLimits(Get(), reinterpret_cast<WGPULimits *>(limits));
     return static_cast<Status>(result);
 }
@@ -4524,66 +4877,23 @@ Bool Adapter::HasFeature(FeatureName feature) const {
     auto result = wgpuAdapterHasFeature(Get(), static_cast<WGPUFeatureName>(feature));
     return result;
 }
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Adapter::RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode,F callback, T userdata) const {
-    WGPURequestDeviceCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Adapter::RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPURequestDeviceCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<RequestDeviceStatus>(status), Device::Acquire(device), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<RequestDeviceStatus>(status), Device::Acquire(device), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuAdapterRequestDevice(Get(), reinterpret_cast<WGPUDeviceDescriptor const *>(descriptor), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Adapter::RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode,L callback) const {
-    using F = RequestDeviceCallback<void>;
-
-    WGPURequestDeviceCallbackInfo callbackInfo = {};
+template <typename F>
+Future Adapter::RequestDevice(DeviceDescriptor const * descriptor, CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPURequestDeviceCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<RequestDeviceStatus>(status), Device::Acquire(device), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<RequestDeviceStatus>(status), Device::Acquire(device), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuAdapterRequestDevice(Get(), reinterpret_cast<WGPUDeviceDescriptor const *>(descriptor), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 
 
@@ -4665,68 +4975,25 @@ BufferUsage Buffer::GetUsage() const {
     auto result = wgpuBufferGetUsage(Get());
     return static_cast<BufferUsage>(result);
 }
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Buffer::MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode,F callback, T userdata) const {
-    WGPUBufferMapCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Buffer::MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUBufferMapCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPUMapAsyncStatus status, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<MapAsyncStatus>(status), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPUMapAsyncStatus status, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<MapAsyncStatus>(status), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuBufferMapAsync(Get(), static_cast<WGPUMapMode>(mode), offset, size, callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Buffer::MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode,L callback) const {
-    using F = BufferMapCallback<void>;
-
-    WGPUBufferMapCallbackInfo callbackInfo = {};
+template <typename F>
+Future Buffer::MapAsync(MapMode mode, size_t offset, size_t size, CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUBufferMapCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPUMapAsyncStatus status, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<MapAsyncStatus>(status), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPUMapAsyncStatus status, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<MapAsyncStatus>(status), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuBufferMapAsync(Get(), static_cast<WGPUMapMode>(mode), offset, size, callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
-ConvertibleStatus Buffer::ReadMappedRange(size_t offset, void * data, size_t size) const {
+Status Buffer::ReadMappedRange(size_t offset, void * data, size_t size) const {
     auto result = wgpuBufferReadMappedRange(Get(), offset, reinterpret_cast<void *>(data), size);
     return static_cast<Status>(result);
 }
@@ -4736,7 +5003,7 @@ void Buffer::SetLabel(StringView label) const {
 void Buffer::Unmap() const {
     wgpuBufferUnmap(Get());
 }
-ConvertibleStatus Buffer::WriteMappedRange(size_t offset, void const * data, size_t size) const {
+Status Buffer::WriteMappedRange(size_t offset, void const * data, size_t size) const {
     auto result = wgpuBufferWriteMappedRange(Get(), offset, reinterpret_cast<void const *>(data), size);
     return static_cast<Status>(result);
 }
@@ -4883,66 +5150,23 @@ ComputePipeline Device::CreateComputePipeline(ComputePipelineDescriptor const * 
     auto result = wgpuDeviceCreateComputePipeline(Get(), reinterpret_cast<WGPUComputePipelineDescriptor const *>(descriptor));
     return ComputePipeline::Acquire(result);
 }
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Device::CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode,F callback, T userdata) const {
-    WGPUCreateComputePipelineAsyncCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Device::CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUCreateComputePipelineAsyncCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPUComputePipeline pipeline, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<CreatePipelineAsyncStatus>(status), ComputePipeline::Acquire(pipeline), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPUComputePipeline pipeline, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<CreatePipelineAsyncStatus>(status), ComputePipeline::Acquire(pipeline), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuDeviceCreateComputePipelineAsync(Get(), reinterpret_cast<WGPUComputePipelineDescriptor const *>(descriptor), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Device::CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode,L callback) const {
-    using F = CreateComputePipelineAsyncCallback<void>;
-
-    WGPUCreateComputePipelineAsyncCallbackInfo callbackInfo = {};
+template <typename F>
+Future Device::CreateComputePipelineAsync(ComputePipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUCreateComputePipelineAsyncCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPUComputePipeline pipeline, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<CreatePipelineAsyncStatus>(status), ComputePipeline::Acquire(pipeline), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPUComputePipeline pipeline, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<CreatePipelineAsyncStatus>(status), ComputePipeline::Acquire(pipeline), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuDeviceCreateComputePipelineAsync(Get(), reinterpret_cast<WGPUComputePipelineDescriptor const *>(descriptor), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 PipelineLayout Device::CreatePipelineLayout(PipelineLayoutDescriptor const * descriptor) const {
     auto result = wgpuDeviceCreatePipelineLayout(Get(), reinterpret_cast<WGPUPipelineLayoutDescriptor const *>(descriptor));
@@ -4960,66 +5184,23 @@ RenderPipeline Device::CreateRenderPipeline(RenderPipelineDescriptor const * des
     auto result = wgpuDeviceCreateRenderPipeline(Get(), reinterpret_cast<WGPURenderPipelineDescriptor const *>(descriptor));
     return RenderPipeline::Acquire(result);
 }
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Device::CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode,F callback, T userdata) const {
-    WGPUCreateRenderPipelineAsyncCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Device::CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUCreateRenderPipelineAsyncCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<CreatePipelineAsyncStatus>(status), RenderPipeline::Acquire(pipeline), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<CreatePipelineAsyncStatus>(status), RenderPipeline::Acquire(pipeline), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuDeviceCreateRenderPipelineAsync(Get(), reinterpret_cast<WGPURenderPipelineDescriptor const *>(descriptor), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Device::CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode,L callback) const {
-    using F = CreateRenderPipelineAsyncCallback<void>;
-
-    WGPUCreateRenderPipelineAsyncCallbackInfo callbackInfo = {};
+template <typename F>
+Future Device::CreateRenderPipelineAsync(RenderPipelineDescriptor const * descriptor, CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUCreateRenderPipelineAsyncCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<CreatePipelineAsyncStatus>(status), RenderPipeline::Acquire(pipeline), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPUCreatePipelineAsyncStatus status, WGPURenderPipeline pipeline, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<CreatePipelineAsyncStatus>(status), RenderPipeline::Acquire(pipeline), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuDeviceCreateRenderPipelineAsync(Get(), reinterpret_cast<WGPURenderPipelineDescriptor const *>(descriptor), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 Sampler Device::CreateSampler(SamplerDescriptor const * descriptor) const {
     auto result = wgpuDeviceCreateSampler(Get(), reinterpret_cast<WGPUSamplerDescriptor const *>(descriptor));
@@ -5036,7 +5217,7 @@ Texture Device::CreateTexture(TextureDescriptor const * descriptor) const {
 void Device::Destroy() const {
     wgpuDeviceDestroy(Get());
 }
-ConvertibleStatus Device::GetAdapterInfo(AdapterInfo * adapterInfo) const {
+Status Device::GetAdapterInfo(AdapterInfo * adapterInfo) const {
     *adapterInfo = AdapterInfo();
     auto result = wgpuDeviceGetAdapterInfo(Get(), reinterpret_cast<WGPUAdapterInfo *>(adapterInfo));
     return static_cast<Status>(result);
@@ -5045,7 +5226,7 @@ void Device::GetFeatures(SupportedFeatures * features) const {
     *features = SupportedFeatures();
     wgpuDeviceGetFeatures(Get(), reinterpret_cast<WGPUSupportedFeatures *>(features));
 }
-ConvertibleStatus Device::GetLimits(Limits * limits) const {
+Status Device::GetLimits(Limits * limits) const {
     auto result = wgpuDeviceGetLimits(Get(), reinterpret_cast<WGPULimits *>(limits));
     return static_cast<Status>(result);
 }
@@ -5063,66 +5244,23 @@ Bool Device::HasFeature(FeatureName feature) const {
     auto result = wgpuDeviceHasFeature(Get(), static_cast<WGPUFeatureName>(feature));
     return result;
 }
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Device::PopErrorScope(CallbackMode callbackMode,F callback, T userdata) const {
-    WGPUPopErrorScopeCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Device::PopErrorScope(CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUPopErrorScopeCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<PopErrorScopeStatus>(status), static_cast<ErrorType>(type), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<PopErrorScopeStatus>(status), static_cast<ErrorType>(type), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuDevicePopErrorScope(Get(), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Device::PopErrorScope(CallbackMode callbackMode,L callback) const {
-    using F = PopErrorScopeCallback<void>;
-
-    WGPUPopErrorScopeCallbackInfo callbackInfo = {};
+template <typename F>
+Future Device::PopErrorScope(CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUPopErrorScopeCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<PopErrorScopeStatus>(status), static_cast<ErrorType>(type), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPUPopErrorScopeStatus status, WGPUErrorType type, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<PopErrorScopeStatus>(status), static_cast<ErrorType>(type), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuDevicePopErrorScope(Get(), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 void Device::PushErrorScope(ErrorFilter filter) const {
     wgpuDevicePushErrorScope(Get(), static_cast<WGPUErrorFilter>(filter));
@@ -5182,66 +5320,23 @@ Bool Instance::HasWGSLLanguageFeature(WGSLLanguageFeatureName feature) const {
 void Instance::ProcessEvents() const {
     wgpuInstanceProcessEvents(Get());
 }
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Instance::RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode,F callback, T userdata) const {
-    WGPURequestAdapterCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Instance::RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPURequestAdapterCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<RequestAdapterStatus>(status), Adapter::Acquire(adapter), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<RequestAdapterStatus>(status), Adapter::Acquire(adapter), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuInstanceRequestAdapter(Get(), reinterpret_cast<WGPURequestAdapterOptions const *>(options), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Instance::RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode,L callback) const {
-    using F = RequestAdapterCallback<void>;
-
-    WGPURequestAdapterCallbackInfo callbackInfo = {};
+template <typename F>
+Future Instance::RequestAdapter(RequestAdapterOptions const * options, CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPURequestAdapterCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<RequestAdapterStatus>(status), Adapter::Acquire(adapter), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<RequestAdapterStatus>(status), Adapter::Acquire(adapter), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuInstanceRequestAdapter(Get(), reinterpret_cast<WGPURequestAdapterOptions const *>(options), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 WaitStatus Instance::WaitAny(size_t futureCount, FutureWaitInfo * futures, uint64_t timeoutNS) const {
     auto result = wgpuInstanceWaitAny(Get(), futureCount, reinterpret_cast<WGPUFutureWaitInfo *>(futures), timeoutNS);
@@ -5319,66 +5414,23 @@ static_assert(alignof(QuerySet) == alignof(WGPUQuerySet), "alignof mismatch for 
 
 // Queue implementation
 
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Queue::OnSubmittedWorkDone(CallbackMode callbackMode,F callback, T userdata) const {
-    WGPUQueueWorkDoneCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future Queue::OnSubmittedWorkDone(CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUQueueWorkDoneCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPUQueueWorkDoneStatus status, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<QueueWorkDoneStatus>(status), StringView {
-    message.data,
-    message.length
-}, static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPUQueueWorkDoneStatus status, WGPUStringView message, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<QueueWorkDoneStatus>(status), {detail::StringViewAdapter(message)}, static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuQueueOnSubmittedWorkDone(Get(), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future Queue::OnSubmittedWorkDone(CallbackMode callbackMode,L callback) const {
-    using F = QueueWorkDoneCallback<void>;
-
-    WGPUQueueWorkDoneCallbackInfo callbackInfo = {};
+template <typename F>
+Future Queue::OnSubmittedWorkDone(CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUQueueWorkDoneCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPUQueueWorkDoneStatus status, WGPUStringView message, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<QueueWorkDoneStatus>(status), StringView {
-    message.data,
-    message.length
-});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPUQueueWorkDoneStatus status, WGPUStringView message, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<QueueWorkDoneStatus>(status), {detail::StringViewAdapter(message)});
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuQueueOnSubmittedWorkDone(Get(), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 void Queue::SetLabel(StringView label) const {
     wgpuQueueSetLabel(Get(), *reinterpret_cast<WGPUStringView const*>(&label));
@@ -5473,60 +5525,23 @@ static_assert(alignof(Sampler) == alignof(WGPUSampler), "alignof mismatch for Sa
 
 // ShaderModule implementation
 
-template <typename F, typename T,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future ShaderModule::GetCompilationInfo(CallbackMode callbackMode,F callback, T userdata) const {
-    WGPUCompilationInfoCallbackInfo callbackInfo = {};
+template <typename F, typename T>
+Future ShaderModule::GetCompilationInfo(CallbackMode callbackMode, F callback, T userdata) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUCompilationInfoCallbackInfo, F>::Create(std::move(callback), userdata);
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<F, Cb*>) {
-        callbackInfo.callback = [](WGPUCompilationInfoRequestStatus status, WGPUCompilationInfo const * compilationInfo, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<Cb*>(callback_param);
-            (*cb)(static_cast<CompilationInfoRequestStatus>(status), reinterpret_cast<CompilationInfo const*>(compilationInfo), static_cast<T>(userdata_param));
-        };
-    } else {
-        callbackInfo.callback = [](WGPUCompilationInfoRequestStatus status, WGPUCompilationInfo const * compilationInfo, void* callback_param, void* userdata_param) {
-            auto cb = reinterpret_cast<CbChar*>(callback_param);
-            (*cb)(static_cast<CompilationInfoRequestStatus>(status), reinterpret_cast<CompilationInfo const*>(compilationInfo), static_cast<T>(userdata_param));
-        };
-    }
-    callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-    callbackInfo.userdata2 = reinterpret_cast<void*>(userdata);
     auto result = wgpuShaderModuleGetCompilationInfo(Get(), callbackInfo);
     return Future {
         result.id
     };
 }
-template <typename L,
-          typename Cb,
-          typename CbChar,
-          typename>
-Future ShaderModule::GetCompilationInfo(CallbackMode callbackMode,L callback) const {
-    using F = CompilationInfoCallback<void>;
-
-    WGPUCompilationInfoCallbackInfo callbackInfo = {};
+template <typename F>
+Future ShaderModule::GetCompilationInfo(CallbackMode callbackMode, F callback) const {
+    auto callbackInfo = detail::CallbackInfoHelper<WGPUCompilationInfoCallbackInfo, F>::Create(std::move(callback));
     callbackInfo.mode = static_cast<WGPUCallbackMode>(callbackMode);
-    if constexpr (std::is_convertible_v<L, F*>) {
-        callbackInfo.callback = [](WGPUCompilationInfoRequestStatus status, WGPUCompilationInfo const * compilationInfo, void* callback_param, void*) {
-            auto cb = reinterpret_cast<F*>(callback_param);
-            (*cb)(static_cast<CompilationInfoRequestStatus>(status), reinterpret_cast<CompilationInfo const*>(compilationInfo));
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(+callback);
-        callbackInfo.userdata2 = nullptr;
-    } else {
-        auto* lambda = new L(std::move(callback));
-        callbackInfo.callback = [](WGPUCompilationInfoRequestStatus status, WGPUCompilationInfo const * compilationInfo, void* callback_param, void*) {
-            std::unique_ptr<L> the_lambda(reinterpret_cast<L*>(callback_param));
-            (*the_lambda)(static_cast<CompilationInfoRequestStatus>(status), reinterpret_cast<CompilationInfo const*>(compilationInfo));
-        };
-        callbackInfo.userdata1 = reinterpret_cast<void*>(lambda);
-        callbackInfo.userdata2 = nullptr;
-    }
     auto result = wgpuShaderModuleGetCompilationInfo(Get(), callbackInfo);
     return Future {
-            result.id
-        };
+        result.id
+    };
 }
 void ShaderModule::SetLabel(StringView label) const {
     wgpuShaderModuleSetLabel(Get(), *reinterpret_cast<WGPUStringView const*>(&label));
@@ -5551,15 +5566,16 @@ static_assert(alignof(ShaderModule) == alignof(WGPUShaderModule), "alignof misma
 void Surface::Configure(SurfaceConfiguration const * config) const {
     wgpuSurfaceConfigure(Get(), reinterpret_cast<WGPUSurfaceConfiguration const *>(config));
 }
-ConvertibleStatus Surface::GetCapabilities(Adapter const& adapter, SurfaceCapabilities * capabilities) const {
+Status Surface::GetCapabilities(Adapter const& adapter, SurfaceCapabilities * capabilities) const {
     *capabilities = SurfaceCapabilities();
     auto result = wgpuSurfaceGetCapabilities(Get(), adapter.Get(), reinterpret_cast<WGPUSurfaceCapabilities *>(capabilities));
     return static_cast<Status>(result);
 }
 void Surface::GetCurrentTexture(SurfaceTexture * surfaceTexture) const {
+    *surfaceTexture = { .nextInChain = surfaceTexture->nextInChain };
     wgpuSurfaceGetCurrentTexture(Get(), reinterpret_cast<WGPUSurfaceTexture *>(surfaceTexture));
 }
-ConvertibleStatus Surface::Present() const {
+Status Surface::Present() const {
     auto result = wgpuSurfacePresent(Get());
     return static_cast<Status>(result);
 }
@@ -5690,6 +5706,9 @@ void ComputePassEncoder::PushDebugGroup(StringView groupLabel) const {
 void ComputePassEncoder::SetBindGroup(uint32_t groupIndex, BindGroup const& group, size_t dynamicOffsetCount, uint32_t const * dynamicOffsets) const {
     wgpuComputePassEncoderSetBindGroup(Get(), groupIndex, group.Get(), dynamicOffsetCount, reinterpret_cast<uint32_t const *>(dynamicOffsets));
 }
+void ComputePassEncoder::SetImmediates(uint32_t offset, void const * data, size_t size) const {
+    wgpuComputePassEncoderSetImmediates(Get(), offset, reinterpret_cast<void const *>(data), size);
+}
 void ComputePassEncoder::SetLabel(StringView label) const {
     wgpuComputePassEncoderSetLabel(Get(), *reinterpret_cast<WGPUStringView const*>(&label));
 }
@@ -5743,6 +5762,9 @@ void RenderBundleEncoder::PushDebugGroup(StringView groupLabel) const {
 }
 void RenderBundleEncoder::SetBindGroup(uint32_t groupIndex, BindGroup const& group, size_t dynamicOffsetCount, uint32_t const * dynamicOffsets) const {
     wgpuRenderBundleEncoderSetBindGroup(Get(), groupIndex, group.Get(), dynamicOffsetCount, reinterpret_cast<uint32_t const *>(dynamicOffsets));
+}
+void RenderBundleEncoder::SetImmediates(uint32_t offset, void const * data, size_t size) const {
+    wgpuRenderBundleEncoderSetImmediates(Get(), offset, reinterpret_cast<void const *>(data), size);
 }
 void RenderBundleEncoder::SetIndexBuffer(Buffer const& buffer, IndexFormat format, uint64_t offset, uint64_t size) const {
     wgpuRenderBundleEncoderSetIndexBuffer(Get(), buffer.Get(), static_cast<WGPUIndexFormat>(format), offset, size);
@@ -5818,6 +5840,9 @@ void RenderPassEncoder::SetBindGroup(uint32_t groupIndex, BindGroup const& group
 void RenderPassEncoder::SetBlendConstant(Color const * color) const {
     wgpuRenderPassEncoderSetBlendConstant(Get(), reinterpret_cast<WGPUColor const *>(color));
 }
+void RenderPassEncoder::SetImmediates(uint32_t offset, void const * data, size_t size) const {
+    wgpuRenderPassEncoderSetImmediates(Get(), offset, reinterpret_cast<void const *>(data), size);
+}
 void RenderPassEncoder::SetIndexBuffer(Buffer const& buffer, IndexFormat format, uint64_t offset, uint64_t size) const {
     wgpuRenderPassEncoderSetIndexBuffer(Get(), buffer.Get(), static_cast<WGPUIndexFormat>(format), offset, size);
 }
@@ -5861,22 +5886,22 @@ static_assert(alignof(RenderPassEncoder) == alignof(WGPURenderPassEncoder), "ali
 
 
 // Free Functions
-static inline Instance CreateInstance(InstanceDescriptor const * descriptor = nullptr) {
+inline Instance CreateInstance(InstanceDescriptor const * descriptor = nullptr) {
     auto result = wgpuCreateInstance(reinterpret_cast<WGPUInstanceDescriptor const *>(descriptor));
     return Instance::Acquire(result);
 }
-static inline void GetInstanceFeatures(SupportedInstanceFeatures * features) {
+inline void GetInstanceFeatures(SupportedInstanceFeatures * features) {
     wgpuGetInstanceFeatures(reinterpret_cast<WGPUSupportedInstanceFeatures *>(features));
 }
-static inline Status GetInstanceLimits(InstanceLimits * limits) {
+inline Status GetInstanceLimits(InstanceLimits * limits) {
     auto result = wgpuGetInstanceLimits(reinterpret_cast<WGPUInstanceLimits *>(limits));
     return static_cast<Status>(result);
 }
-static inline Bool HasInstanceFeature(InstanceFeatureName feature) {
+inline Bool HasInstanceFeature(InstanceFeatureName feature) {
     auto result = wgpuHasInstanceFeature(static_cast<WGPUInstanceFeatureName>(feature));
     return result;
 }
-static inline Proc GetProcAddress(StringView procName) {
+inline Proc GetProcAddress(StringView procName) {
     auto result = wgpuGetProcAddress(*reinterpret_cast<WGPUStringView const*>(&procName));
     return reinterpret_cast<Proc>(result);
 }

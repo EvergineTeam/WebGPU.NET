@@ -278,8 +278,12 @@ namespace Evergine.Bindings.WebGPU
 		TextureFormatsTier2 = 20,
 		PrimitiveIndex = 21,
 		TextureComponentSwizzle = 22,
+		SubgroupSizeControl = 23,
+		TextureCompressionUnaligned = 24,
+		AtomicVec2uMinMax = 25,
 		Unorm16TextureFormats = 327692,
 		MultiDrawIndirect = 327729,
+		ChromiumExperimentalSubgroupMatrix = 327732,
 		Force32 = 2147483647,
 	}
 
@@ -492,7 +496,22 @@ namespace Evergine.Bindings.WebGPU
 		CompatibilityModeLimits = 15,
 		TextureBindingViewDimension = 16,
 		EmscriptenSurfaceSourceCanvasHTMLSelector = 262144,
+		AdapterPropertiesSubgroupMatrixConfigs = 327739,
 		DawnCompilationMessageUtf16 = 327743,
+		Force32 = 2147483647,
+	}
+
+	public enum WGPUSubgroupMatrixComponentType
+	{
+		F32 = 1,
+		F16 = 2,
+		U32 = 3,
+		I32 = 4,
+		U8 = 5,
+		I8 = 6,
+		Bf16 = 7,
+		F8_e4m3 = 8,
+		F8_e5m2 = 9,
 		Force32 = 2147483647,
 	}
 
@@ -706,6 +725,7 @@ namespace Evergine.Bindings.WebGPU
 		Sint32x4 = 39,
 		Unorm10_10_10_2 = 40,
 		Unorm8x4BGRA = 41,
+		Snorm10_10_10_2 = 42,
 		Force32 = 2147483647,
 	}
 
@@ -737,6 +757,10 @@ namespace Evergine.Bindings.WebGPU
 		SubgroupUniformity = 8,
 		TextureFormatsTier1 = 9,
 		LinearIndexing = 10,
+		ImmediateAddressSpace = 11,
+		BufferView = 12,
+		SwizzleAssignment = 13,
+		FragmentDepth = 14,
 		Force32 = 2147483647,
 	}
 
