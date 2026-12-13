@@ -13,8 +13,13 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet workload install wasm-tools
-      - run: dotnet publish WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj -c Release -o out -v n
+      - run: dotnet publish WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj -c Release -o out
       - uses: actions/upload-artifact@v4
         with:
           name: hello-triangle
           path: out/wwwroot
+      - run: dotnet publish WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj -c Release -o out-aot -p:RunAOTCompilation=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-triangle-aot
+          path: out-aot/wwwroot
