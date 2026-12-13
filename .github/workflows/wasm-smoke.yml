@@ -1,9 +1,14 @@
-name: PoC wasm
+name: Wasm smoke
 
 on:
+  workflow_dispatch:
   push:
-    branches: [ "poc/**" ]
+    branches: [ "main", "poc/**" ]
+  pull_request:
+    branches: [ "main" ]
 
+# The binding builds as plain C# on any runner. Whether it links is a different question,
+# and only an app answers it: the package compiles Dawn's webgpu.cpp with the SDK's emcc.
 jobs:
   hello-triangle:
     runs-on: ubuntu-latest
@@ -13,6 +18,10 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - run: dotnet workload install wasm-tools
+      # Untrimmed, so every P/Invoke of the binding reaches the linker, which fails on
+      # an undefined symbol: this is the check that the binding declares nothing Dawn lacks.
+      - name: Link every function
+        run: dotnet publish WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj -c Release -o out-full -p:PublishTrimmed=false
       - run: dotnet publish WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj -c Release -o out
       - uses: actions/upload-artifact@v4
         with:

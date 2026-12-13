@@ -1,6 +1,6 @@
 ﻿<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 	<PropertyGroup>
-		<EmdawnWebGPUDir>$(MSBuildThisFileDirectory)../runtimes/browser-wasm/emdawnwebgpu/</EmdawnWebGPUDir>
+		<EmdawnWebGPUDir>$(MSBuildThisFileDirectory)../runtimes/browser-wasm/emdawnwebgpu_pkg/webgpu/</EmdawnWebGPUDir>
 	</PropertyGroup>
 	<ItemGroup>
 		<NativeFileReference Include="$(MSBuildThisFileDirectory)../runtimes/browser-wasm/wgpu_native.c" ScanForPInvokes="true" />

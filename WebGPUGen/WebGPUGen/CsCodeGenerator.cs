@@ -10,16 +10,6 @@ namespace WebGPUGen
 {
     public class CsCodeGenerator
     {
-        private static readonly IList<String> emscriptenUnsupportedCommands = new ReadOnlyCollection<string>
-            (new List<String> {
-                 "wgpuDevicePopErrorScope",
-                 "wgpuDevicePushErrorScope",
-                 "wgpuDeviceSetDeviceLostCallback",
-                 "wgpuFenceGetCompletedValue",
-                 "wgpuRenderBundleEncoderDrawIndexedIndirect",
-                 "wgpuRenderBundleEncoderDrawIndirect"
-            });
-
         private CsCodeGenerator()
         {
         }
@@ -131,11 +121,8 @@ namespace WebGPUGen
                 {
                     string convertedType = Helpers.ConvertToCSharpType(command.ReturnType, false);
 
-                    if (!emscriptenUnsupportedCommands.Contains(command.Name))
-                    {
-                        file.WriteLine($"\n\t\t[DllImport(\"wgpu_native\", CallingConvention = CallingConvention.Cdecl, EntryPoint = \"{command.Name}\")]");
-                        file.WriteLine($"\t\tpublic static extern {convertedType} {command.Name}({Helpers.GetParametersSignature(command)});");
-                    }
+                    file.WriteLine($"\n\t\t[DllImport(\"wgpu_native\", CallingConvention = CallingConvention.Cdecl, EntryPoint = \"{command.Name}\")]");
+                    file.WriteLine($"\t\tpublic static extern {convertedType} {command.Name}({Helpers.GetParametersSignature(command)});");
                 }
 
                 file.WriteLine("\t}");
@@ -251,7 +238,7 @@ namespace WebGPUGen
 
                     foreach (var member in flags)
                     {
-                        file.WriteLine($"\t\t{member.Name.Split('_')[1]} = {member.InitExpression},");
+                        file.WriteLine($"\t\t{member.Name.Substring(member.Name.IndexOf('_') + 1)} = {member.InitExpression},");
                     }
 
                     file.WriteLine("\t}\n");
@@ -264,7 +251,7 @@ namespace WebGPUGen
 
                     foreach (var member in cppEnum.Items)
                     {
-                        string cleanMemberName = member.Name.Split('_')[1];
+                        string cleanMemberName = member.Name.Substring(member.Name.IndexOf('_') + 1);
                         if (char.IsNumber(cleanMemberName, 0))
                             cleanMemberName = $"_{cleanMemberName}";
 

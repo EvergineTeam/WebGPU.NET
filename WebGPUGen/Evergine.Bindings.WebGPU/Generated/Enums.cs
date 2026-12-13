@@ -704,7 +704,7 @@ namespace Evergine.Bindings.WebGPU
 		Sint32x2 = 37,
 		Sint32x3 = 38,
 		Sint32x4 = 39,
-		Unorm10 = 40,
+		Unorm10_10_10_2 = 40,
 		Unorm8x4BGRA = 41,
 		Force32 = 2147483647,
 	}

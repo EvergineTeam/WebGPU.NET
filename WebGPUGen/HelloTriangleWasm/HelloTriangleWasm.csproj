@@ -6,7 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
 	<!-- Required in order to take EmccFlags into account -->
 	<WasmBuildNative>true</WasmBuildNative>
-	<WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
 	<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

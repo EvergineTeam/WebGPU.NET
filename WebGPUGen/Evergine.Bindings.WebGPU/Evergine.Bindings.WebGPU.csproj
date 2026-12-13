@@ -21,7 +21,7 @@
 
   <ItemGroup>
 	  <Content Include="buildtransitive\**" PackagePath="buildtransitive" Visible="true" />
-	  <Content Include="runtimes\**" PackagePath="runtimes" Pack="true" />
+	  <Content Include="runtimes\**" Exclude="runtimes\**\webgpu_cpp\**" PackagePath="runtimes" Pack="true" />
   </ItemGroup>
 
   <ItemGroup>
