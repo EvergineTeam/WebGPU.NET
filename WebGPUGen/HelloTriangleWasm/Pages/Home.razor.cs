@@ -12,29 +12,32 @@ namespace HelloTriangleWasm.Pages
             var device = emscripten_webgpu_get_device();
             var queue = wgpuDeviceGetQueue(device);
             double width, height;
-            emscripten_get_element_css_size("canvas".ToPointer(), &width, &height);
-            var surfaceDescriptorFromCanvasHTMLSelector = new WGPUSurfaceDescriptorFromCanvasHTMLSelector()
+            emscripten_get_element_css_size("#canvas".ToPointer(), &width, &height);
+            var surfaceSourceCanvasHTMLSelector = new WGPUEmscriptenSurfaceSourceCanvasHTMLSelector()
             {
                 chain = new WGPUChainedStruct() 
                 { 
-                    sType = WGPUSType.SurfaceDescriptorFromCanvasHTMLSelector,
+                    sType = WGPUSType.EmscriptenSurfaceSourceCanvasHTMLSelector,
                 },
-                selector = "canvas".ToPointer(),
+                selector = "#canvas".ToStringView(),
             };
             var surfaceDescriptor = new WGPUSurfaceDescriptor()
             {
-                nextInChain = (WGPUChainedStruct*)&surfaceDescriptorFromCanvasHTMLSelector,
+                nextInChain = (WGPUChainedStruct*)&surfaceSourceCanvasHTMLSelector,
             };
-            var surface = wgpuInstanceCreateSurface(instance: IntPtr.Zero, &surfaceDescriptor);
-            var swapChainDescriptor = new WGPUSwapChainDescriptor()
+            var instance = wgpuCreateInstance(null);
+            var surface = wgpuInstanceCreateSurface(instance, &surfaceDescriptor);
+            var surfaceConfiguration = new WGPUSurfaceConfiguration()
             {
+                device = device,
                 usage = WGPUTextureUsage.RenderAttachment,
                 format = WGPUTextureFormat.BGRA8Unorm,
                 width = (uint)width,
                 height = (uint)height,
+                alphaMode = WGPUCompositeAlphaMode.Opaque,
                 presentMode = WGPUPresentMode.Fifo,
             };
-            var swapChain = wgpuDeviceCreateSwapChain(device, surface, &swapChainDescriptor);
+            wgpuSurfaceConfigure(surface, &surfaceConfiguration);
             var triangleWGSL = @"
 // attribute/uniform decls
 
@@ -152,7 +155,7 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
             var fragmentState = new WGPUFragmentState()
             {
                 module = shader_triangle,
-                entryPoint = "fs_main".ToPointer(),
+                entryPoint = "fs_main".ToStringView(),
                 targetCount = 1,
                 // color target state
                 targets = &targetState,
@@ -165,7 +168,7 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
                 vertex = new WGPUVertexState()
                 {
                     module = shader_triangle,
-                    entryPoint = "vs_main".ToPointer(),
+                    entryPoint = "vs_main".ToStringView(),
                     bufferCount = 1,
                     buffers = &vertex_buffer_layout,
                 },
@@ -184,7 +187,6 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
                 {
                     count = 1,
                     mask = 0xFFFFFFFF,
-                    alphaToCoverageEnabled = false,
                 },
                 // depth-stencil state
                 depthStencil = null,
@@ -228,7 +230,7 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
             };
             var bindgroup = wgpuDeviceCreateBindGroup(device, &bindGroupDescriptor);
             wgpuBindGroupLayoutRelease(bindgroup_layout);
-            draw(swapChain, device, queue, pipeline, bindgroup, vbuffer, ibuffer);
+            draw(surface, device, queue, pipeline, bindgroup, vbuffer, ibuffer);
         }
 
         private unsafe WGPUBuffer create_buffer(void* data, uint size, WGPUBufferUsage usage, WGPUDevice device, WGPUQueue queue)
@@ -246,18 +248,18 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
 
         private unsafe WGPUShaderModule create_shader(string code, string? label, WGPUDevice device)
         {
-            var shaderModuleWGSLDescriptor = new WGPUShaderModuleWGSLDescriptor
+            var shaderSourceWGSL = new WGPUShaderSourceWGSL
             {
                 chain = new WGPUChainedStruct() 
                 { 
-                    sType = WGPUSType.ShaderModuleWGSLDescriptor,
+                    sType = WGPUSType.ShaderSourceWGSL,
                 },
-                source = code.ToPointer(),
+                code = code.ToStringView(),
             };
             var shaderModuleDescriptor = new WGPUShaderModuleDescriptor()
             {
-                nextInChain = (WGPUChainedStruct*)&shaderModuleWGSLDescriptor,
-                label = label == default ? null : label.ToPointer(),
+                nextInChain = (WGPUChainedStruct*)&shaderSourceWGSL,
+                label = label == default ? default : label.ToStringView(),
             };
             var shaderModule = wgpuDeviceCreateShaderModule(device, &shaderModuleDescriptor);
             
@@ -265,7 +267,7 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
         }
 
         private unsafe void draw(
-            WGPUSwapChain swapchain,
+            WGPUSurface surface,
             WGPUDevice device,
             WGPUQueue queue,
             WGPURenderPipeline pipeline,
@@ -274,7 +276,9 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
             WGPUBuffer ibuffer)
         {
             // create texture view
-            WGPUTextureView back_buffer = wgpuSwapChainGetCurrentTextureView(swapchain);
+            WGPUSurfaceTexture surfaceTexture;
+            wgpuSurfaceGetCurrentTexture(surface, &surfaceTexture);
+            WGPUTextureView back_buffer = wgpuTextureCreateView(surfaceTexture.texture, null);
 
             // create command encoder
             WGPUCommandEncoder cmd_encoder = wgpuDeviceCreateCommandEncoder(device, null);
@@ -283,6 +287,7 @@ fn fs_main(@location(0) vCol : vec3<f32>) -> @location(0) vec4<f32> {
             var colorAttachment = new WGPURenderPassColorAttachment()
             {
                 view = back_buffer,
+                depthSlice = (uint)WGPU_DEPTH_SLICE_UNDEFINED,
                 loadOp = WGPULoadOp.Clear,
                 storeOp = WGPUStoreOp.Store,
                 clearValue = new WGPUColor()

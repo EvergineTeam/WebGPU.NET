@@ -1,8 +1,29 @@
 ﻿<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-	<PropertyGroup Condition="$(RuntimeIdentifier) == 'browser-wasm'">
-		<EmccFlags>-s USE_WEBGPU $(ExtraEmccFlags)</EmccFlags>
+	<PropertyGroup>
+		<EmdawnWebGPUDir>$(MSBuildThisFileDirectory)../runtimes/browser-wasm/emdawnwebgpu_pkg/webgpu/</EmdawnWebGPUDir>
 	</PropertyGroup>
 	<ItemGroup>
-		<NativeFileReference Include="$(MSBuildThisFileDirectory)..\runtimes\browser-wasm\wgpu_native.c" ScanForPInvokes="true" />
+		<NativeFileReference Include="$(MSBuildThisFileDirectory)../runtimes/browser-wasm/wgpu_native.c" ScanForPInvokes="true" />
 	</ItemGroup>
+
+	<!-- Emscripten dropped -sUSE_WEBGPU in 4.0.18. Its replacement is Dawn's emdawnwebgpu port,
+	     which emcc builds into its cache on first use, and the .NET SDK freezes that cache.
+	     So this does by hand what the port does: compile webgpu.cpp, link its JS libraries. -->
+	<Target Name="_CompileEmdawnWebGPU"
+			AfterTargets="_PrepareForBrowserWasmBuildNative"
+			Condition="'$(RuntimeIdentifier)' == 'browser-wasm'"
+			Inputs="$(EmdawnWebGPUDir)src/webgpu.cpp;$(EmdawnWebGPUDir)include/webgpu/webgpu.h"
+			Outputs="$(_WasmIntermediateOutputPath)emdawnwebgpu.o">
+		<Exec Command='emcc -c "$(EmdawnWebGPUDir)src/webgpu.cpp" -std=c++20 -fno-exceptions -O2 -DNDEBUG -I"$(EmdawnWebGPUDir)include" -o "$(_WasmIntermediateOutputPath)emdawnwebgpu.o"'
+			  EnvironmentVariables="@(EmscriptenEnvVars)" />
+	</Target>
+
+	<!-- library_webgpu.js goes last: it depends on the three generated files. -->
+	<Target Name="_LinkEmdawnWebGPU"
+			BeforeTargets="_BrowserWasmWriteRspForLinking"
+			Condition="'$(RuntimeIdentifier)' == 'browser-wasm'">
+		<PropertyGroup>
+			<EmccExtraLDFlags>$(EmccExtraLDFlags) "$(_WasmIntermediateOutputPath)emdawnwebgpu.o" --js-library "$(EmdawnWebGPUDir)src/library_webgpu_enum_tables.js" --js-library "$(EmdawnWebGPUDir)src/library_webgpu_generated_struct_info.js" --js-library "$(EmdawnWebGPUDir)src/library_webgpu_generated_sig_info.js" --js-library "$(EmdawnWebGPUDir)src/library_webgpu.js"</EmccExtraLDFlags>
+		</PropertyGroup>
+	</Target>
 </Project>

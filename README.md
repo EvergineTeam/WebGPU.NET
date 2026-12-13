@@ -2,9 +2,9 @@
 
 ## Introduction
 
-WebGPU.NET is a lightweight, low-level wrapper built on top of the Emscripten's [WebGPU header](https://github.com/emscripten-core/emscripten/blob/3.1.56/system/include/webgpu/webgpu.h). Our aim is to facilitate swift development of an adapter for Evergine, allowing for rapid testing across different browsers.
+WebGPU.NET is a lightweight, low-level wrapper built on top of the `webgpu.h` that [Dawn](https://github.com/google/dawn) publishes for Emscripten ([emdawnwebgpu](https://dawn.googlesource.com/dawn/+/refs/heads/main/src/emdawnwebgpu/pkg/README.md)). Our aim is to facilitate swift development of an adapter for Evergine, allowing for rapid testing across different browsers.
 
-**NOTE:** On June 30th, 2025, we removed support for platforms different from browser, mainly because .NET SDK is highly coupled with a specific version of Emscripten (3.1.36 for .NET 10, for example). We would really like to bring them back in a future; however, we have not found an approach to support everything simultaneously.
+**NOTE:** This package targets .NET 11 and browsers only. The .NET SDK is coupled with a specific version of Emscripten (6.0.2 for .NET 11), which no longer ships WebGPU itself: the package compiles Dawn's implementation into your app when it links. For .NET 10, whose Emscripten (3.1.56) still carries the previous WebGPU API, use version `2026.3.31.26`.
 
 [![CI](https://github.com/EvergineTeam/WebGPU.NET/actions/workflows/CI.yml/badge.svg)](https://github.com/EvergineTeam/WebGPU.NET/actions/workflows/CI.yml)
 [![CD WebGPU](https://github.com/EvergineTeam/WebGPU.NET/actions/workflows/cd.yml/badge.svg)](https://github.com/EvergineTeam/WebGPU.NET/actions/workflows/cd.yml)

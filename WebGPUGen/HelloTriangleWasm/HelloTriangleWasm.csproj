@@ -1,24 +1,29 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	<!-- Required in order to take EmccFlags into account -->
 	<WasmBuildNative>true</WasmBuildNative>
-	<WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
 	<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
 	<ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.16" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- WebGPUPackageVersion builds against a packed Evergine.Bindings.WebGPU instead of the
+       project, which is how the CD tests the package it is about to publish. -->
+  <ItemGroup Condition="'$(WebGPUPackageVersion)' == ''">
     <ProjectReference Include="..\Evergine.Bindings.WebGPU\Evergine.Bindings.WebGPU.csproj" />
   </ItemGroup>
 
-  <Import Project="..\Evergine.Bindings.WebGPU\buildtransitive\Evergine.Bindings.WebGPU.targets" />
+  <ItemGroup Condition="'$(WebGPUPackageVersion)' != ''">
+    <PackageReference Include="Evergine.Bindings.WebGPU" Version="$(WebGPUPackageVersion)" />
+  </ItemGroup>
+
+  <Import Project="..\Evergine.Bindings.WebGPU\buildtransitive\Evergine.Bindings.WebGPU.targets" Condition="'$(WebGPUPackageVersion)' == ''" />
 
 </Project>

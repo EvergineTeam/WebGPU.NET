@@ -200,7 +200,7 @@ namespace WebGPUGen
                 constType = "ulong";
             else if (value.EndsWith("U", StringComparison.OrdinalIgnoreCase))
                 constType = "uint";
-            else if (value.EndsWith("F", StringComparison.OrdinalIgnoreCase))
+            else if (value.EndsWith("F", StringComparison.OrdinalIgnoreCase) || value == "float.NaN")
                 constType = "float";
             else if (uint.TryParse(value, out _) || value.StartsWith("0x"))
                 constType = "uint";
@@ -211,6 +211,8 @@ namespace WebGPUGen
         {
             string[] skippingValues = new[] { "_H_", "WGPU_EXPORT", "WGPU_SHARED_LIBRARY", "WGPU_IMPLEMENTATION", "_VGPU_EXTERN", "VGPU_API", "_WIN32", "WGPU_SKIP_PROCS" };
             if (string.IsNullOrEmpty(constant.Value)
+                || constant.Name.EndsWith("_INIT")
+                || constant.Name.StartsWith("_wgpu_")
                 || skippingValues.Contains(constant.Name))
                 return true;
 
@@ -222,7 +224,11 @@ namespace WebGPUGen
             if(constantValue.StartsWith("(") && constantValue.EndsWith(")"))
                 constantValue = constantValue.Substring(1, constantValue.Length - 2);
 
+            if (constantValue.StartsWith("UINT32_C(") && constantValue.EndsWith(")"))
+                constantValue = constantValue.Substring(9, constantValue.Length - 10) + "U";
+
             constantValue = constantValue.Replace("ULL", "UL");
+            constantValue = constantValue.Replace("NAN", "float.NaN");
             constantValue = constantValue.Replace("UINT32_MAX", "0xffffffffUL");
             constantValue = constantValue.Replace("UINT64_MAX", "0xffffffffffffffffUL");
 

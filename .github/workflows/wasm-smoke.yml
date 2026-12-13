@@ -1,0 +1,74 @@
+name: Wasm smoke
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      dawn-tag:
+        description: 'Dawn release whose emdawnwebgpu package replaces the vendored one before building'
+        required: false
+        type: string
+        default: ''
+      from-package:
+        description: "Build the sample against this run's nuget-packages artifact instead of the project"
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+# The binding builds as plain C# on any runner. Whether it links is a different question,
+# and only an app answers it: the package compiles Dawn's webgpu.cpp with the SDK's emcc.
+jobs:
+  hello-triangle:
+    runs-on: ubuntu-latest
+    env:
+      SAMPLE: WebGPUGen/HelloTriangleWasm/HelloTriangleWasm.csproj
+      ARTIFACT_SUFFIX: ${{ inputs.dawn-tag && '-upstream' || inputs.from-package && '-package' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet workload install wasm-tools
+
+      - name: Take the emdawnwebgpu package from ${{ inputs.dawn-tag }}
+        if: inputs.dawn-tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dest=WebGPUGen/Evergine.Bindings.WebGPU/runtimes/browser-wasm
+          gh release download "${{ inputs.dawn-tag }}" -R google/dawn -p 'emdawnwebgpu_pkg-*.zip' -D "$RUNNER_TEMP/dawn"
+          rm -rf "$dest/emdawnwebgpu_pkg"
+          unzip -q "$RUNNER_TEMP"/dawn/emdawnwebgpu_pkg-*.zip -d "$dest"
+
+      - uses: actions/download-artifact@v4
+        if: inputs.from-package
+        with:
+          name: nuget-packages
+          path: nupkgs
+      - name: Point the sample at the package
+        if: inputs.from-package
+        run: |
+          set -euo pipefail
+          pkg=$(find nupkgs -name 'Evergine.Bindings.WebGPU.*.nupkg' ! -name '*.symbols.nupkg' | head -1)
+          version=$(basename "$pkg" .nupkg); version=${version#Evergine.Bindings.WebGPU.}
+          echo "FROM_PACKAGE=-p:WebGPUPackageVersion=$version --source $(dirname "$(realpath "$pkg")") --source https://api.nuget.org/v3/index.json" >> "$GITHUB_ENV"
+
+      # Untrimmed, so every P/Invoke of the binding reaches the linker, which fails on
+      # an undefined symbol: this is the check that the binding declares nothing Dawn lacks.
+      - name: Link every function
+        run: dotnet publish $SAMPLE -c Release -o out-full -p:PublishTrimmed=false $FROM_PACKAGE
+      - run: dotnet publish $SAMPLE -c Release -o out $FROM_PACKAGE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-triangle${{ env.ARTIFACT_SUFFIX }}
+          path: out/wwwroot
+      - run: dotnet publish $SAMPLE -c Release -o out-aot -p:RunAOTCompilation=true $FROM_PACKAGE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-triangle-aot${{ env.ARTIFACT_SUFFIX }}
+          path: out-aot/wwwroot

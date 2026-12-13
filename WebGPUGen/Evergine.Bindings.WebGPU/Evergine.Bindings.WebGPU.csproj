@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
@@ -21,7 +21,7 @@
 
   <ItemGroup>
 	  <Content Include="buildtransitive\**" PackagePath="buildtransitive" Visible="true" />
-	  <Content Include="runtimes\**" PackagePath="runtimes" Pack="true" />
+	  <Content Include="runtimes\**" Exclude="runtimes\**\webgpu_cpp\**" PackagePath="runtimes" Pack="true" />
   </ItemGroup>
 
   <ItemGroup>

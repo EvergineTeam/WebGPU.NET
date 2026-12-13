@@ -139,6 +139,21 @@ namespace Evergine.Bindings.WebGPU
 	public override int GetHashCode() => Handle.GetHashCode();
 	}
 
+	public partial struct WGPUExternalTexture : IEquatable<WGPUExternalTexture>
+	{
+	public readonly IntPtr Handle;
+	public WGPUExternalTexture(IntPtr existingHandle) { Handle = existingHandle; }
+	public static WGPUExternalTexture Null => new WGPUExternalTexture(IntPtr.Zero);
+	public static implicit operator WGPUExternalTexture(IntPtr handle) => new WGPUExternalTexture(handle);
+	public static bool operator ==(WGPUExternalTexture left, WGPUExternalTexture right) => left.Handle == right.Handle;
+	public static bool operator !=(WGPUExternalTexture left, WGPUExternalTexture right) => left.Handle != right.Handle;
+	public static bool operator ==(WGPUExternalTexture left, IntPtr right) => left.Handle == right;
+	public static bool operator !=(WGPUExternalTexture left, IntPtr right) => left.Handle != right;
+	public bool Equals(WGPUExternalTexture h) => Handle == h.Handle;
+	public override bool Equals(object o) => o is WGPUExternalTexture h && Equals(h);
+	public override int GetHashCode() => Handle.GetHashCode();
+	}
+
 	public partial struct WGPUInstance : IEquatable<WGPUInstance>
 	{
 	public readonly IntPtr Handle;
@@ -301,21 +316,6 @@ namespace Evergine.Bindings.WebGPU
 	public static bool operator !=(WGPUSurface left, IntPtr right) => left.Handle != right;
 	public bool Equals(WGPUSurface h) => Handle == h.Handle;
 	public override bool Equals(object o) => o is WGPUSurface h && Equals(h);
-	public override int GetHashCode() => Handle.GetHashCode();
-	}
-
-	public partial struct WGPUSwapChain : IEquatable<WGPUSwapChain>
-	{
-	public readonly IntPtr Handle;
-	public WGPUSwapChain(IntPtr existingHandle) { Handle = existingHandle; }
-	public static WGPUSwapChain Null => new WGPUSwapChain(IntPtr.Zero);
-	public static implicit operator WGPUSwapChain(IntPtr handle) => new WGPUSwapChain(handle);
-	public static bool operator ==(WGPUSwapChain left, WGPUSwapChain right) => left.Handle == right.Handle;
-	public static bool operator !=(WGPUSwapChain left, WGPUSwapChain right) => left.Handle != right.Handle;
-	public static bool operator ==(WGPUSwapChain left, IntPtr right) => left.Handle == right;
-	public static bool operator !=(WGPUSwapChain left, IntPtr right) => left.Handle != right;
-	public bool Equals(WGPUSwapChain h) => Handle == h.Handle;
-	public override bool Equals(object o) => o is WGPUSwapChain h && Equals(h);
 	public override int GetHashCode() => Handle.GetHashCode();
 	}
 

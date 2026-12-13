@@ -1,0 +1,1 @@
+Dawn release v20261211.183201 at revision <https://dawn.googlesource.com/dawn/+log/bc30df8a89b76d564b9574ec643d438cff5c5da0>.

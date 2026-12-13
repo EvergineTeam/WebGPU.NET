@@ -5,34 +5,45 @@ toolbox: 1.0.0
 package:
   id: Evergine.Bindings.WebGPU
   project: WebGPUGen/Evergine.Bindings.WebGPU/Evergine.Bindings.WebGPU.csproj
-  target-framework: net10.0
+  target-framework: net11.0
   runtime-identifier: win-x64
 
 upstream:
   kind: git-tree
-  language: c
-  project: https://github.com/emscripten-core/emscripten
+  language: cpp
+  # Emscripten removed its own WebGPU bindings in 4.0.18. Dawn maintains their successor,
+  # emdawnwebgpu, and publishes it with every release as a zip: webgpu.h, the C++ that
+  # implements it and the JS libraries it links against.
+  project: https://github.com/google/dawn
   version-from: git-release
+
+  release:
+    repo: google/dawn
+    # Dawn releases daily and the monthly CD takes whatever is newest. The constraint is
+    # not Dawn's but the SDK's: .NET 11 ships Emscripten 6.0.2, which itself names
+    # v20260423.175430, and a newer package has to build with that Emscripten. The CD
+    # links the sample against the new package before it commits anything, so a release
+    # that does not leaves `current` where it is.
+    track: stable
+    current: v20261211.183201
+
   sources:
-    - repo: emscripten-core/emscripten
-      ref: "3.1.56"
-      remote-path: system/include/webgpu/webgpu.h
-      path: WebGPUGen/WebGPUGen/Headers/webgpu.h
-      format: c-header
+    # webgpu.h is generated at Dawn's build time and exists only in the asset below.
+    # dawn.json is what it is generated from, so this is the file to read a bump in.
+    - repo: google/dawn
+      remote-path: src/dawn/dawn.json
+      path: WebGPUGen/WebGPUGen/Headers/dawn.json
+      format: json-registry
+
+  # The generator reads webgpu.h out of this directory, and the package compiles
+  # webgpu.cpp from it, so the binding and the implementation cannot disagree.
+  assets:
+    - name: 'emdawnwebgpu_pkg-*.zip'
+      unpack: zip
+      into: WebGPUGen/Evergine.Bindings.WebGPU/runtimes/browser-wasm
 
 generator:
   project: WebGPUGen/WebGPUGen/WebGPUGen.csproj
   name: WebGPU
   output:
     - WebGPUGen/Evergine.Bindings.WebGPU/Generated
-
-# NOTE — do not let an agent bump `ref` here without a human deciding.
-#
-# Since June 2025 this binding targets browsers only, because the .NET SDK is pinned to
-# a specific Emscripten version (the README cites 3.1.36 for .NET 10). The header ref
-# above is 3.1.56, which does not match that number. Whether that is intentional, stale
-# documentation, or a real mismatch needs a person to resolve -- it is exactly the kind
-# of question the manifest is meant to surface rather than answer.
-#
-# Until it is resolved, treat `ref` as frozen: binding-updater may report that a newer
-# Emscripten exists, but must not propose the bump.
