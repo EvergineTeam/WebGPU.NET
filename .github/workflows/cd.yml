@@ -1,11 +1,18 @@
-# Binding Simple CD - Template
-
-# This template is for pure .NET bindings (no XML update) to publish NuGets to Nuget.org.
-# Copy this file to your repository as `.github/workflows/CD.yml` and customize the inputs below.
+# Keeps this binding on the latest Dawn release: webgpu.h, the C++ that implements it
+# and the JS libraries, all from the one emdawnwebgpu package.
+#
+# `resolve` decides which release the run is about. `link` then builds the sample with
+# that release's package in place of the vendored one, before `cd` fetches or commits
+# anything: the package has to compile with the Emscripten the .NET SDK ships, and that
+# Emscripten does not move when Dawn does. `smoke` builds the sample again, this time
+# against the packed NuGet, and only then does `publish` run.
 
 name: CD
 
 on:
+  schedule:
+    # Monthly, in step with the rest of the fleet.
+    - cron: '0 2 1 * *'
   workflow_dispatch:
     inputs:
       skip-assets-publishing:
@@ -13,22 +20,48 @@ on:
         required: false
         type: boolean
         default: false
+      force-publish:
+        description: 'Publish even when the generated code is unchanged'
+        required: false
+        type: boolean
+        default: false
+      publish-only:
+        description: 'Publish main exactly as it stands, without looking at upstream'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
-  publish:
+  resolve:
     if: github.event_name != 'schedule' || github.ref_name == github.event.repository.default_branch
-    uses: EvergineTeam/Evergine.Bindings/.github/workflows/binding-simple-cd.yml@v1
+    uses: EvergineTeam/Evergine.Bindings/.github/workflows/binding-resolve-upstream.yml@v1
+
+  link:
+    needs: resolve
+    if: needs.resolve.outputs.ref_moved == 'true' && !inputs.publish-only
+    uses: ./.github/workflows/wasm-smoke.yml
     with:
-      generator-project: "WebGPUGen/WebGPUGen/WebGPUGen.csproj"  # Path to your generator .csproj
-      generator-name: "WebGPU"                # Name of your generator executable
-      binding-project: "WebGPUGen/Evergine.Bindings.WebGPU/Evergine.Bindings.WebGPU.csproj" # Path to your binding .csproj
-      target-framework: "net11.0"                  # Target framework for generator/binding
-      dotnet-version: "11.x"                       # .NET SDK version
-      nuget-version: "6.x"                         # NuGet CLI version
-      runtime-identifier: "win-x64"                # Runtime identifier (win-x64, linux-x64, etc.)
-      build-configuration: "Release"               # Build configuration (Release, Debug, etc.)
-      revision: ${{ github.run_number }}           # Revision for date-based version (bindings style). Use with bindings.
-      publish-enabled: ${{ !inputs.skip-assets-publishing }}
+      dawn-tag: ${{ needs.resolve.outputs.resolved_ref }}
+
+  cd:
+    needs: [resolve, link]
+    # `link` is skipped whenever the release has not moved; skipped must pass, failed must not.
+    if: always() && needs.resolve.result == 'success' && needs.link.result != 'failure' && !cancelled()
+    uses: EvergineTeam/Evergine.Bindings/.github/workflows/binding-tracked-cd.yml@v1
+    with:
+      generator-project: "WebGPUGen/WebGPUGen/WebGPUGen.csproj"
+      generator-name: "WebGPU"
+      binding-project: "WebGPUGen/Evergine.Bindings.WebGPU/Evergine.Bindings.WebGPU.csproj"
+      target-framework: "net11.0"
+      dotnet-version: "11.x"
+      nuget-version: "6.x"
+      runtime-identifier: "win-x64"
+      build-configuration: "Release"
+      revision: ${{ github.run_number }}
+      force-publish: ${{ inputs.force-publish || false }}
+      publish-only: ${{ inputs.publish-only || false }}
+      # Published by the job below, once the smoke test has seen the package.
+      publish-enabled: false
       enable-email-notifications: true
       runner-os: windows-latest
     secrets:
@@ -36,11 +69,18 @@ jobs:
       EVERGINE_EMAILREPORT_LIST: ${{ secrets.EVERGINE_EMAILREPORT_LIST }}
       EVERGINE_EMAIL: ${{ secrets.EVERGINE_EMAIL }}
 
+  smoke:
+    needs: cd
+    if: ${{ !cancelled() && needs.cd.result == 'success' && needs.cd.outputs.packaged == 'true' }}
+    uses: ./.github/workflows/wasm-smoke.yml
+    with:
+      from-package: true
+
   # nuget.org trusted publishing validates the workflow file the pushing job is defined in,
   # and it has to belong to this repository, so the push cannot happen inside the reusable workflow.
-  nuget-publish:
-    needs: publish
-    if: needs.publish.outputs.publish == 'true'
+  publish:
+    needs: [cd, smoke]
+    if: ${{ !cancelled() && needs.smoke.result == 'success' && !inputs.skip-assets-publishing }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -56,9 +96,3 @@ jobs:
       - uses: EvergineTeam/Evergine.Bindings/.github/actions/nuget-publish@v1
         with:
           auth-token: ${{ steps.login.outputs.NUGET_API_KEY }}
-
-# Tips:
-# - For direct version (add-ons style):
-#   version: "3.4.22.288-local"
-# - For date-based version (bindings style):
-#   revision: ""  # Uses github.run_number or custom logic

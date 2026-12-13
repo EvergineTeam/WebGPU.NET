@@ -14,10 +14,16 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- WebGPUPackageVersion builds against a packed Evergine.Bindings.WebGPU instead of the
+       project, which is how the CD tests the package it is about to publish. -->
+  <ItemGroup Condition="'$(WebGPUPackageVersion)' == ''">
     <ProjectReference Include="..\Evergine.Bindings.WebGPU\Evergine.Bindings.WebGPU.csproj" />
   </ItemGroup>
 
-  <Import Project="..\Evergine.Bindings.WebGPU\buildtransitive\Evergine.Bindings.WebGPU.targets" />
+  <ItemGroup Condition="'$(WebGPUPackageVersion)' != ''">
+    <PackageReference Include="Evergine.Bindings.WebGPU" Version="$(WebGPUPackageVersion)" />
+  </ItemGroup>
+
+  <Import Project="..\Evergine.Bindings.WebGPU\buildtransitive\Evergine.Bindings.WebGPU.targets" Condition="'$(WebGPUPackageVersion)' == ''" />
 
 </Project>

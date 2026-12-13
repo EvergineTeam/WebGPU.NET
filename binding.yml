@@ -1,4 +1,4 @@
-# Binding manifest — see https://github.com/EvergineTeam/Evergine.Bindings
+# Binding manifest â€” see https://github.com/EvergineTeam/Evergine.Bindings
 # Schema: https://github.com/EvergineTeam/Evergine.Bindings/blob/main/binding.schema.json
 toolbox: 1.0.0
 
@@ -19,11 +19,12 @@ upstream:
 
   release:
     repo: google/dawn
-    # Pinned, and to this tag on purpose: it is the one Emscripten 6.0.2 names in
-    # tools/ports/emdawnwebgpu.py, and 6.0.2 is the Emscripten the .NET 11 SDK ships.
-    # Dawn releases daily; a newer package has to be shown to build with that Emscripten
-    # before `current` moves, and the Emscripten only moves with the .NET SDK.
-    track: pinned
+    # Dawn releases daily and the monthly CD takes whatever is newest. The constraint is
+    # not Dawn's but the SDK's: .NET 11 ships Emscripten 6.0.2, which itself names
+    # v20260423.175430, and a newer package has to build with that Emscripten. The CD
+    # links the sample against the new package before it commits anything, so a release
+    # that does not leaves `current` where it is.
+    track: stable
     current: v20260423.175430
 
   sources:
