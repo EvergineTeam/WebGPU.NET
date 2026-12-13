@@ -30,7 +30,6 @@ jobs:
       build-configuration: "Release"               # Build configuration (Release, Debug, etc.)
       nuget-artifacts: ${{ inputs.publish-artifacts || false }} # Upload NuGets as workflow artifacts
       revision: ${{ github.run_number }}           # Revision for date-based version (bindings style). Use with bindings.
-      dotnet-version: "11.x"
       runner-os: windows-latest
 
 # Tips:
